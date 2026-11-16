@@ -1,0 +1,16 @@
+services:
+  server:
+    build: ./server
+    init: true
+    ports:
+      - "5000:5000"
+
+  client:
+    build: ./client
+    depends_on:
+      - server
+    stdin_open: true
+    tty: true
+    environment:
+      - SERVER_HOST=server
+      - SERVER_PORT=5000
