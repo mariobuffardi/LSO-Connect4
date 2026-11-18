@@ -1,0 +1,16 @@
+# ---- Server C ----
+# eseguibile prodotto dalla compilazione
+server/server
+# file oggetto intermedi
+*.o
+
+# ---- Client Java (Maven) ----
+# cartella dove Maven mette i file compilati
+client/target/
+# bytecode Java compilato
+*.class
+
+# ---- Editor e sistema operativo ----
+.vscode/
+.idea/
+.DS_Store
