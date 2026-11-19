@@ -5,6 +5,7 @@
 - Struttura: `COMANDO [argomenti separati da spazio]`.
 - Lunghezza massima di una riga: 256 caratteri. Righe più lunghe vengono rifiutate con `ERR BAD_ARGS`.
 - Alla connessione il server invia `OK benvenuto`. Il client deve poi fare `LOGIN` prima di qualsiasi altro comando.
+- I messaggi destinati a "tutti" o "gli altri" vengono inviati solo ai client che hanno già fatto `LOGIN`.
 
 ## Stati di una partita
 `CREATA` → `IN_ATTESA` → `IN_CORSO` → `TERMINATA`
@@ -17,7 +18,7 @@
 Numero intero progressivo a partire da 1, assegnato dal server (contatore protetto da mutex). Un ID non viene mai riutilizzato.
 
 ## Nome del giocatore
-Da 1 a 16 caratteri, senza spazi, univoco tra i giocatori collegati. Altrimenti `ERR BAD_ARGS` o `ERR NAME_TAKEN`.
+Da 1 a 16 caratteri: solo lettere, cifre e `_` (niente spazi né `:`), univoco tra i giocatori collegati. Altrimenti `ERR BAD_ARGS` o `ERR NAME_TAKEN`.
 
 ## Client → Server
 | Comando | Significato |
@@ -84,6 +85,7 @@ Da 1 a 16 caratteri, senza spazi, univoco tra i giocatori collegati. Altrimenti 
 - A fine partita il server attende `REMATCH` da entrambi i giocatori.
 - Se tutti e due rispondono `YES`, la griglia viene azzerata e la partita torna `IN_CORSO`: i colori restano uguali e muove per primo chi non aveva iniziato la partita precedente. I giocatori ricevono `START`, `BOARD` e `TURN`; gli altri client ricevono `GAME_BUSY <id>`.
 - Se uno risponde `NO` o si disconnette, l'altro riceve `OPPONENT_LEFT` e la partita resta `TERMINATA`. Entrambi tornano liberi di creare o cercare partite.
+- Finché non risponde a `REMATCH`, il giocatore resta legato alla partita: un suo `CREATE` o `JOIN` vale come `REMATCH NO` e poi viene eseguito normalmente.
 
 ## Codici di errore
 Formato: `ERR <CODICE>`, con testo libero facoltativo dopo il codice. Il client reagisce al codice, non al testo.
