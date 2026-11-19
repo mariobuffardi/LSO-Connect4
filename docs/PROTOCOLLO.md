@@ -1,11 +1,24 @@
-# Protocollo di comunicazione (BOZZA)
+# Protocollo di comunicazione
 
 - Trasporto: TCP, porta 5000.
 - Formato: testo UTF-8, un messaggio per riga terminato da `\n`.
 - Struttura: `COMANDO [argomenti separati da spazio]`.
+- Lunghezza massima di una riga: 256 caratteri. Righe più lunghe vengono rifiutate con `ERR BAD_ARGS`.
+- Alla connessione il server invia `OK benvenuto`. Il client deve poi fare `LOGIN` prima di qualsiasi altro comando.
+- I messaggi destinati a "tutti" o "gli altri" vengono inviati solo ai client che hanno già fatto `LOGIN`.
 
 ## Stati di una partita
-`CREATA` → `IN_ATTESA` → `IN_CORSO` → `TERMINATA` (→ `IN_ATTESA` in caso di nuova partita)
+`CREATA` → `IN_ATTESA` → `IN_CORSO` → `TERMINATA`
+
+- `CREATA` dura solo il tempo della registrazione: il server la porta subito a `IN_ATTESA` e avvisa i client con `NEW_GAME`.
+- Rivincita: `TERMINATA` → `IN_CORSO` con gli stessi due giocatori e la griglia azzerata.
+- Parte opzionale (se implementata): `TERMINATA` → `IN_ATTESA`, con il vincitore come nuovo proprietario.
+
+## ID della partita
+Numero intero progressivo a partire da 1, assegnato dal server (contatore protetto da mutex). Un ID non viene mai riutilizzato.
+
+## Nome del giocatore
+Da 1 a 16 caratteri: solo lettere, cifre e `_` (niente spazi né `:`), univoco tra i giocatori collegati. Altrimenti `ERR BAD_ARGS` o `ERR NAME_TAKEN`.
 
 ## Client → Server
 | Comando | Significato |
@@ -22,19 +35,78 @@
 ## Server → Client
 | Messaggio | Destinatari | Significato |
 |---|---|---|
-| `OK` / `ERR <motivo>` | mittente | esito del comando |
-| `GAMES <id:stato> ...` | mittente | risposta a LIST |
-| `NEW_GAME <id> <creatore>` | tutti | nuova partita disponibile |
+| `OK` / `ERR <codice> [testo]` | mittente | esito del comando |
+| `GAMES <id:creatore:stato> ...` | mittente | risposta a `LIST` (solo `GAMES` se non ci sono partite) |
+| `NEW_GAME <id> <creatore>` | tutti, creatore compreso | nuova partita disponibile (così il creatore conosce l'ID) |
 | `JOIN_REQUEST <id> <nome>` | creatore | qualcuno chiede di entrare |
+| `JOIN_CANCELLED <id> <nome>` | creatore | una richiesta è stata ritirata (richiedente disconnesso o entrato in un'altra partita) |
 | `ACCEPTED <id>` / `REJECTED <id>` | richiedente | esito della richiesta |
-| `START <id> <colore>` | i due giocatori | inizio partita |
-| `BOARD <42 caratteri>` | i due giocatori | griglia 6x7 riga per riga (`.` vuota, `R`/`G` pedine) |
+| `START <id> <colore>` | i due giocatori | inizio partita (`R` o `G`) |
+| `BOARD <42 caratteri>` | i due giocatori | griglia 6x7 riga per riga, dall'alto (`.` vuota, `R`/`G` pedine) |
 | `TURN YOU` / `TURN OPP` | i due giocatori | di chi è il turno |
+| `OPPONENT_LEFT` | l'avversario | l'altro giocatore ha lasciato la partita |
 | `GAME_BUSY <id>` | gli altri | partita in corso, non più disponibile |
+| `GAME_REMOVED <id>` | gli altri | partita in attesa cancellata |
 | `RESULT WIN` / `LOSE` / `DRAW` | i due giocatori | esito |
 | `GAME_OVER <id>` | gli altri | partita conclusa |
 
-## Da definire
-- Formato dell'ID partita
-- Messaggi di errore (mossa non valida, non è il tuo turno, colonna piena, ...)
-- Comportamento in caso di disconnessione durante una partita
+## Risposte ai comandi
+- I comandi riusciti rispondono `OK`, tranne `LIST` (risponde `GAMES`) e `MOVE` (vedi sotto).
+- Un comando non valido riceve solo `ERR <codice>` e non cambia nulla nello stato del server.
+- `QUIT`: il server risponde `OK`, chiude la connessione e applica le regole di disconnessione.
+
+## Regole
+
+### Svolgimento della partita
+- Il creatore gioca con `R` e muove per primo; l'avversario gioca con `G`.
+- All'inizio (`START`) i due giocatori ricevono `START`, `BOARD` e `TURN`; gli altri client ricevono `GAME_BUSY <id>`.
+- Dopo una `MOVE` valida il server non invia `OK`: invia `BOARD` e `TURN` a entrambi i giocatori.
+- Se la mossa chiude la partita (quattro in fila in orizzontale, verticale o diagonale, oppure griglia piena), il server invia `BOARD` e poi `RESULT` ai due giocatori, e `GAME_OVER <id>` agli altri. La partita passa a `TERMINATA`.
+
+### Richieste di JOIN
+- Ogni partita `IN_ATTESA` ha una lista di richieste, di massimo 20.
+- Il creatore può accettarne una sola con `ACCEPT <nome>`. Quando accetta, la partita passa a `IN_CORSO` e tutte le altre richieste ricevono `REJECTED <id>`.
+- `REJECT <nome>` toglie quella richiesta dalla lista e invia `REJECTED <id>` al richiedente.
+- Un giocatore può avere una sola richiesta in attesa alla volta.
+- Non si può fare `JOIN` a una partita creata da sé.
+- Se un richiedente si disconnette, o se nel frattempo entra in un'altra partita, la sua richiesta viene ritirata e il creatore riceve `JOIN_CANCELLED <id> <nome>`.
+
+### Una sola partita attiva per giocatore
+- Un giocatore può creare più partite, ma può giocarne una sola alla volta.
+- Durante una partita `IN_CORSO` non può fare `CREATE` né `JOIN` (`ERR ALREADY_IN_GAME`).
+- Quando entra in una partita `IN_CORSO` (come creatore o come avversario accettato), le sue altre partite `IN_ATTESA` vengono cancellate: gli altri client ricevono `GAME_REMOVED <id>` e i richiedenti ricevono `REJECTED <id>`. Anche la sua eventuale richiesta di JOIN in attesa viene ritirata.
+
+### Disconnessione
+- Se un giocatore si disconnette (anche chiudendo la GUI) durante una partita `IN_CORSO`, vince a tavolino l'avversario: riceve `OPPONENT_LEFT` e poi `RESULT WIN`. Gli altri client ricevono `GAME_OVER <id>`. La partita passa a `TERMINATA`, senza rivincita.
+- Se si disconnette il creatore di una partita `IN_ATTESA`, la partita viene rimossa: gli altri ricevono `GAME_REMOVED <id>` e i richiedenti `REJECTED <id>`.
+- `QUIT` e una disconnessione improvvisa (il server la rileva quando `recv` restituisce 0 o un errore) si trattano allo stesso modo.
+
+### Rivincita
+- A fine partita il server attende `REMATCH` da entrambi i giocatori.
+- Se tutti e due rispondono `YES`, la griglia viene azzerata e la partita torna `IN_CORSO`: i colori restano uguali e muove per primo chi non aveva iniziato la partita precedente. I giocatori ricevono `START`, `BOARD` e `TURN`; gli altri client ricevono `GAME_BUSY <id>`.
+- Se uno risponde `NO` o si disconnette, l'altro riceve `OPPONENT_LEFT` e la partita resta `TERMINATA`. Entrambi tornano liberi di creare o cercare partite.
+- Finché non risponde a `REMATCH`, il giocatore resta legato alla partita: un suo `CREATE` o `JOIN` vale come `REMATCH NO` e poi viene eseguito normalmente.
+
+## Codici di errore
+Formato: `ERR <CODICE>`, con testo libero facoltativo dopo il codice. Il client reagisce al codice, non al testo.
+
+| Codice | Quando |
+|---|---|
+| `ERR UNKNOWN_COMMAND` | comando non riconosciuto |
+| `ERR BAD_ARGS` | argomenti mancanti o non validi, nome non valido, riga troppo lunga |
+| `ERR NOT_LOGGED` | comando prima di `LOGIN` |
+| `ERR ALREADY_LOGGED` | `LOGIN` già fatto |
+| `ERR NAME_TAKEN` | nome già usato da un altro |
+| `ERR ALREADY_IN_GAME` | `CREATE` o `JOIN` mentre hai una partita in corso |
+| `ERR NO_SUCH_GAME` | l'ID non esiste |
+| `ERR GAME_NOT_AVAILABLE` | la partita non è `IN_ATTESA` |
+| `ERR OWN_GAME` | `JOIN` su una partita creata da te |
+| `ERR ALREADY_REQUESTED` | hai già una richiesta `JOIN` in attesa |
+| `ERR REQUESTS_FULL` | la lista di 20 richieste è piena |
+| `ERR NOT_CREATOR` | `ACCEPT` o `REJECT` da chi non è il creatore |
+| `ERR NO_SUCH_REQUEST` | nessuna richiesta da quel nome |
+| `ERR NOT_PLAYING` | `MOVE` senza una partita in corso |
+| `ERR NOT_YOUR_TURN` | `MOVE` quando non tocca a te |
+| `ERR BAD_COLUMN` | colonna fuori da 0-6 |
+| `ERR COLUMN_FULL` | colonna già piena |
+| `ERR NO_REMATCH_PENDING` | `REMATCH` quando la partita non è terminata |
