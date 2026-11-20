@@ -6,7 +6,8 @@
  * File del progetto:
  *   main.c   - avvio del server: socket, bind, listen, accept, un thread per client
  *   stato.c  - dati condivisi (giocatori, partite) e mutex
- *   rete.c   - invio dei messaggi ai client
+ *   rete.c   - invio dei messaggi e lettura una riga alla volta
+ *   comandi.c - riconosce ed esegue i comandi ricevuti dai client
  */
 #include <stdio.h>       // printf, perror
 #include <stdlib.h>      // malloc, free, EXIT_SUCCESS
@@ -19,10 +20,10 @@
 #include <sys/socket.h>  // socket, bind, listen, accept, recv
 
 #include "stato.h"      // giocatori, partite, mutex
-#include "rete.h"       // invia_tutto
+#include "rete.h"       // invia_tutto, leggi_riga
+#include "comandi.h"    // esegui_comando
 
 #define PORTA 5000
-#define DIM_BUFFER 1024
 
 /* Funzione eseguita dal thread dedicato a un singolo client. */
 static void *gestisci_client(void *arg) {
@@ -38,18 +39,29 @@ static void *gestisci_client(void *arg) {
         return NULL;
     }
 
-    char buffer[DIM_BUFFER];
     invia_tutto(fd, "OK benvenuto\n");
 
-    ssize_t letti;
-    while ((letti = recv(fd, buffer, sizeof(buffer) - 1, 0)) > 0) {
-        buffer[letti] = '\0';           // trasformo i byte ricevuti in una stringa C
-        printf("[client %d] %s", fd, buffer);
-        fflush(stdout);
-        if (invia_tutto(fd, "OK\n") < 0) break;
+    LettoreRighe lettore;
+    lettore_init(&lettore, fd);
+    char riga[MAX_RIGA + 1];
+
+    /* Ciclo del client: leggo una riga alla volta e la eseguo,
+       finché il client chiude, c'è un errore o arriva QUIT. */
+    bool continua = true;
+    while (continua) {
+        int esito = leggi_riga(&lettore, riga);
+        if (esito == RIGA_OK) {
+            printf("[client %d] %s\n", fd, riga);
+            fflush(stdout);
+            continua = esegui_comando(indice, riga);   // false dopo QUIT
+        } else if (esito == RIGA_TROPPO_LUNGA) {
+            invia_tutto(fd, "ERR BAD_ARGS riga troppo lunga\n");
+        } else {
+            continua = false;   // RIGA_CHIUSA o RIGA_ERRORE
+        }
     }
 
-    /* recv == 0: il client ha chiuso la connessione; recv < 0: errore */
+    /* Il client ha chiuso, c'è stato un errore, oppure ha scritto QUIT */
     printf("[client %d] disconnesso\n", fd);
     rimuovi_giocatore(indice);   // libero il posto prima di chiudere il socket
     close(fd);
