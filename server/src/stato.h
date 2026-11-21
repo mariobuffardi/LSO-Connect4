@@ -52,7 +52,31 @@ extern pthread_mutex_t mutex_stato;
    Restituisce l'indice in giocatori[], oppure NESSUNO se il server è pieno. */
 int  aggiungi_giocatore(int fd);
 
-/* Libera il posto di un client che si è disconnesso. */
+/* Libera il posto di un client che si è disconnesso e sistema le partite
+   che lo riguardano (vedi PROTOCOLLO.md, "Disconnessione"). */
 void rimuovi_giocatore(int indice);
+
+/* ------------------------------------------------------------------
+   Le funzioni qui sotto vanno chiamate SOLO con mutex_stato già preso.
+   ------------------------------------------------------------------ */
+
+/* true se il giocatore ha già fatto LOGIN */
+bool loggato(int indice);
+
+/* Nome dello stato come scritto nel protocollo ("IN_ATTESA", ...) */
+const char *nome_stato(StatoPartita stato);
+
+/* Cerca una partita esistente per ID. Restituisce NULL se non c'è. */
+Partita *trova_partita(int id);
+
+/* Invio dei messaggi (il messaggio deve finire con '\n') */
+void invia_a_giocatore(int indice, const char *msg);          // a un solo giocatore
+void invia_ai_giocatori(const Partita *p, const char *msg);   // ai due giocatori di una partita
+void invia_a_tutti(const char *msg, int escluso1, int escluso2); // a tutti i loggati, tranne gli esclusi (NESSUNO = nessuno)
+
+/* Cancella una partita IN_ATTESA: i richiedenti ricevono REJECTED <id>,
+   gli altri client loggati GAME_REMOVED <id>. "escluso" non riceve nulla
+   (per esempio il creatore che si sta disconnettendo). */
+void cancella_partita_in_attesa(Partita *p, int escluso);
 
 #endif

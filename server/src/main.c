@@ -1,7 +1,7 @@
 /*
- * Server Forza 4 - versione minima.
+ * Server Forza 4.
  * Accetta connessioni TCP sulla porta 5000 e gestisce ogni client
- * in un thread separato. Per ora risponde "OK" a ogni messaggio ricevuto.
+ * in un thread separato, che legge una riga alla volta e la passa a esegui_comando.
  *
  * File del progetto:
  *   main.c   - avvio del server: socket, bind, listen, accept, un thread per client
@@ -20,7 +20,7 @@
 #include <sys/socket.h>  // socket, bind, listen, accept, recv
 
 #include "stato.h"      // giocatori, partite, mutex
-#include "rete.h"       // invia_tutto, leggi_riga
+#include "rete.h"       // leggi_riga
 #include "comandi.h"    // esegui_comando
 
 #define PORTA 5000
@@ -39,7 +39,10 @@ static void *gestisci_client(void *arg) {
         return NULL;
     }
 
-    invia_tutto(fd, "OK benvenuto\n");
+    /* Tutti gli invii avvengono con il mutex preso (vedi stato.c) */
+    pthread_mutex_lock(&mutex_stato);
+    invia_a_giocatore(indice, "OK benvenuto\n");
+    pthread_mutex_unlock(&mutex_stato);
 
     LettoreRighe lettore;
     lettore_init(&lettore, fd);
@@ -55,7 +58,9 @@ static void *gestisci_client(void *arg) {
             fflush(stdout);
             continua = esegui_comando(indice, riga);   // false dopo QUIT
         } else if (esito == RIGA_TROPPO_LUNGA) {
-            invia_tutto(fd, "ERR BAD_ARGS riga troppo lunga\n");
+            pthread_mutex_lock(&mutex_stato);
+            invia_a_giocatore(indice, "ERR BAD_ARGS riga troppo lunga\n");
+            pthread_mutex_unlock(&mutex_stato);
         } else {
             continua = false;   // RIGA_CHIUSA o RIGA_ERRORE
         }
@@ -63,7 +68,8 @@ static void *gestisci_client(void *arg) {
 
     /* Il client ha chiuso, c'è stato un errore, oppure ha scritto QUIT */
     printf("[client %d] disconnesso\n", fd);
-    rimuovi_giocatore(indice);   // libero il posto prima di chiudere il socket
+    rimuovi_giocatore(indice);   // libero il posto e sistemo le sue partite, poi chiudo il socket:
+                                 // così nessun altro thread può più scrivere su questo fd
     close(fd);
     return NULL;
 }

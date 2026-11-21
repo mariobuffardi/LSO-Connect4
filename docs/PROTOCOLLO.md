@@ -110,3 +110,4 @@ Formato: `ERR <CODICE>`, con testo libero facoltativo dopo il codice. Il client 
 | `ERR BAD_COLUMN` | colonna fuori da 0-6 |
 | `ERR COLUMN_FULL` | colonna già piena |
 | `ERR NO_REMATCH_PENDING` | `REMATCH` quando la partita non è terminata |
+| `ERR SERVER_FULL` | `CREATE` quando il server ha già il numero massimo di partite |
