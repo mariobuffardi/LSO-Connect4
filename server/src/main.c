@@ -1,7 +1,13 @@
 /*
- * Server Forza 4 - versione minima.
+ * Server Forza 4.
  * Accetta connessioni TCP sulla porta 5000 e gestisce ogni client
- * in un thread separato. Per ora risponde "OK" a ogni messaggio ricevuto.
+ * in un thread separato, che legge una riga alla volta e la passa a esegui_comando.
+ *
+ * File del progetto:
+ *   main.c   - avvio del server: socket, bind, listen, accept, un thread per client
+ *   stato.c  - dati condivisi (giocatori, partite) e mutex
+ *   rete.c   - invio dei messaggi e lettura una riga alla volta
+ *   comandi.c - riconosce ed esegue i comandi ricevuti dai client
  */
 #include <stdio.h>       // printf, perror
 #include <stdlib.h>      // malloc, free, EXIT_SUCCESS
@@ -11,41 +17,59 @@
 #include <pthread.h>     // thread POSIX
 #include <arpa/inet.h>   // htons, htonl, inet_ntoa
 #include <netinet/in.h>  // struct sockaddr_in
-#include <sys/socket.h>  // socket, bind, listen, accept, send, recv
+#include <sys/socket.h>  // socket, bind, listen, accept, recv
+
+#include "stato.h"      // giocatori, partite, mutex
+#include "rete.h"       // leggi_riga
+#include "comandi.h"    // esegui_comando
 
 #define PORTA 5000
-#define DIM_BUFFER 1024
-
-/* Invia una stringa completa sul socket.
-   send() potrebbe spedire solo una parte dei byte: ripetiamo finché non è tutto inviato. */
-static int invia_tutto(int fd, const char *msg) {
-    size_t totale = strlen(msg), inviati = 0;
-    while (inviati < totale) {
-        ssize_t n = send(fd, msg + inviati, totale - inviati, 0);
-        if (n <= 0) return -1;          // errore o connessione chiusa
-        inviati += (size_t)n;
-    }
-    return 0;
-}
 
 /* Funzione eseguita dal thread dedicato a un singolo client. */
 static void *gestisci_client(void *arg) {
     int fd = *(int *)arg;               // recupero il numero della "linea" del client
     free(arg);                          // la memoria allocata nel main non serve più
 
-    char buffer[DIM_BUFFER];
-    invia_tutto(fd, "OK benvenuto\n");
-
-    ssize_t letti;
-    while ((letti = recv(fd, buffer, sizeof(buffer) - 1, 0)) > 0) {
-        buffer[letti] = '\0';           // trasformo i byte ricevuti in una stringa C
-        printf("[client %d] %s", fd, buffer);
+    /* Registro il client nell'array condiviso */
+    int indice = aggiungi_giocatore(fd);
+    if (indice == NESSUNO) {
+        printf("[client %d] server pieno, connessione rifiutata\n", fd);
         fflush(stdout);
-        if (invia_tutto(fd, "OK\n") < 0) break;
+        close(fd);
+        return NULL;
     }
 
-    /* recv == 0: il client ha chiuso la connessione; recv < 0: errore */
+    /* Tutti gli invii avvengono con il mutex preso (vedi stato.c) */
+    pthread_mutex_lock(&mutex_stato);
+    invia_a_giocatore(indice, "OK benvenuto\n");
+    pthread_mutex_unlock(&mutex_stato);
+
+    LettoreRighe lettore;
+    lettore_init(&lettore, fd);
+    char riga[MAX_RIGA + 1];
+
+    /* Ciclo del client: leggo una riga alla volta e la eseguo,
+       finché il client chiude, c'è un errore o arriva QUIT. */
+    bool continua = true;
+    while (continua) {
+        int esito = leggi_riga(&lettore, riga);
+        if (esito == RIGA_OK) {
+            printf("[client %d] %s\n", fd, riga);
+            fflush(stdout);
+            continua = esegui_comando(indice, riga);   // false dopo QUIT
+        } else if (esito == RIGA_TROPPO_LUNGA) {
+            pthread_mutex_lock(&mutex_stato);
+            invia_a_giocatore(indice, "ERR BAD_ARGS riga troppo lunga\n");
+            pthread_mutex_unlock(&mutex_stato);
+        } else {
+            continua = false;   // RIGA_CHIUSA o RIGA_ERRORE
+        }
+    }
+
+    /* Il client ha chiuso, c'è stato un errore, oppure ha scritto QUIT */
     printf("[client %d] disconnesso\n", fd);
+    rimuovi_giocatore(indice);   // libero il posto e sistemo le sue partite, poi chiudo il socket:
+                                 // così nessun altro thread può più scrivere su questo fd
     close(fd);
     return NULL;
 }

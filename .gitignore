@@ -3,6 +3,8 @@
 server/server
 # file oggetto intermedi
 *.o
+# dipendenze generate dal Makefile
+*.d
 
 # ---- Client Java (Maven) ----
 # cartella dove Maven mette i file compilati

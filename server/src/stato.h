@@ -1,0 +1,82 @@
+/*
+ * stato.h - Dati condivisi tra tutti i thread del server:
+ * i giocatori collegati, le partite e il mutex che li protegge.
+ * Qui ci sono solo le dichiarazioni; il codice è in stato.c.
+ */
+#ifndef STATO_H
+#define STATO_H
+
+#include <stdbool.h>   // bool, true, false
+#include <pthread.h>   // pthread_mutex_t
+
+#define MAX_GIOCATORI 64   // client collegati contemporaneamente
+#define MAX_PARTITE   64   // partite esistenti contemporaneamente
+#define MAX_RICHIESTE 20   // richieste di JOIN per partita (vedi PROTOCOLLO.md)
+#define LUNG_NOME     16   // lunghezza massima del nome (vedi PROTOCOLLO.md)
+#define RIGHE         6
+#define COLONNE       7
+#define NESSUNO      (-1)  // indice "vuoto" negli array
+
+/* Stati di una partita, come in PROTOCOLLO.md */
+typedef enum { CREATA, IN_ATTESA, IN_CORSO, TERMINATA } StatoPartita;
+
+/* Un client collegato. Il posto è libero quando occupato == false. */
+typedef struct {
+    bool occupato;               // true se questo posto dell'array è in uso
+    int  fd;                     // socket del client
+    char nome[LUNG_NOME + 1];    // nome scelto con LOGIN ("" finché non lo fa); +1 per '\0'
+    int  partita_id;             // ID della partita in corso (0 = nessuna)
+} Giocatore;
+
+/* Una partita. Il posto è libero quando occupata == false. */
+typedef struct {
+    bool occupata;               // true se questo posto dell'array è in uso
+    int  id;                     // identificativo univoco (1, 2, 3, ...)
+    StatoPartita stato;
+    int  creatore;               // indice in giocatori[] del creatore
+    int  avversario;             // indice in giocatori[] dell'avversario (NESSUNO se manca)
+    int  turno;                  // indice in giocatori[] di chi deve muovere
+    char griglia[RIGHE][COLONNE];          // '.' vuota, 'R' / 'G' pedine
+    int  richieste[MAX_RICHIESTE];         // indici in giocatori[] di chi ha chiesto JOIN
+    int  n_richieste;                      // quante richieste ci sono nella lista
+} Partita;
+
+/* Le variabili globali sono definite in stato.c.
+   "extern" dice: esistono, ma da un'altra parte. */
+extern Giocatore giocatori[MAX_GIOCATORI];
+extern Partita   partite[MAX_PARTITE];
+extern int       prossimo_id_partita;
+extern pthread_mutex_t mutex_stato;
+
+/* Registra un nuovo client in un posto libero.
+   Restituisce l'indice in giocatori[], oppure NESSUNO se il server è pieno. */
+int  aggiungi_giocatore(int fd);
+
+/* Libera il posto di un client che si è disconnesso e sistema le partite
+   che lo riguardano (vedi PROTOCOLLO.md, "Disconnessione"). */
+void rimuovi_giocatore(int indice);
+
+/* ------------------------------------------------------------------
+   Le funzioni qui sotto vanno chiamate SOLO con mutex_stato già preso.
+   ------------------------------------------------------------------ */
+
+/* true se il giocatore ha già fatto LOGIN */
+bool loggato(int indice);
+
+/* Nome dello stato come scritto nel protocollo ("IN_ATTESA", ...) */
+const char *nome_stato(StatoPartita stato);
+
+/* Cerca una partita esistente per ID. Restituisce NULL se non c'è. */
+Partita *trova_partita(int id);
+
+/* Invio dei messaggi (il messaggio deve finire con '\n') */
+void invia_a_giocatore(int indice, const char *msg);          // a un solo giocatore
+void invia_ai_giocatori(const Partita *p, const char *msg);   // ai due giocatori di una partita
+void invia_a_tutti(const char *msg, int escluso1, int escluso2); // a tutti i loggati, tranne gli esclusi (NESSUNO = nessuno)
+
+/* Cancella una partita IN_ATTESA: i richiedenti ricevono REJECTED <id>,
+   gli altri client loggati GAME_REMOVED <id>. "escluso" non riceve nulla
+   (per esempio il creatore che si sta disconnettendo). */
+void cancella_partita_in_attesa(Partita *p, int escluso);
+
+#endif
