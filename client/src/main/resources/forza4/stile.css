@@ -1,0 +1,133 @@
+/*
+ * stile.css - Aspetto dell'interfaccia grafica.
+ * JavaFX usa un CSS simile a quello del web, con le proprietà che iniziano per -fx-.
+ * Colori: blu della griglia di Forza 4, rosso e giallo delle pedine.
+ */
+
+/* Sfondo di ogni schermata */
+.sfondo {
+    -fx-background-color: linear-gradient(to bottom right, #1d3a8a, #0b1533);
+    -fx-padding: 24;
+}
+
+/* La scheda bianca al centro */
+.scheda {
+    -fx-background-color: white;
+    -fx-background-radius: 16;
+    -fx-padding: 32 40 32 40;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 24, 0.2, 0, 6);
+}
+
+/* Testi */
+.titolo {
+    -fx-font-size: 36px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1d3a8a;
+}
+.titolo-lobby {
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1d3a8a;
+}
+.sottotitolo {
+    -fx-font-size: 13px;
+    -fx-text-fill: #5b6475;
+}
+.errore {
+    -fx-font-size: 13px;
+    -fx-text-fill: #d62839;
+}
+.info {
+    -fx-font-size: 13px;
+    -fx-text-fill: #1d3a8a;
+}
+
+/* Pedine decorative del login */
+.pedina {
+    -fx-stroke: rgba(0, 0, 0, 0.15);
+    -fx-stroke-width: 1;
+}
+.pedina.rossa  { -fx-fill: #e63946; }
+.pedina.gialla { -fx-fill: #ffc531; }
+
+/* Campo di testo */
+.text-field {
+    -fx-background-color: #f6f8fc;
+    -fx-background-radius: 8;
+    -fx-border-color: #c9d1e0;
+    -fx-border-radius: 8;
+    -fx-padding: 10 12;
+    -fx-font-size: 14px;
+}
+.text-field:focused {
+    -fx-border-color: #1d3a8a;
+}
+
+/* Pulsanti */
+.button {
+    -fx-background-radius: 8;
+    -fx-padding: 10 22;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+.button.primario {
+    -fx-background-color: #e63946;
+    -fx-text-fill: white;
+}
+.button.primario:hover {
+    -fx-background-color: #c92f3b;
+}
+.button.secondario {
+    -fx-background-color: #e8edf7;
+    -fx-text-fill: #1d3a8a;
+}
+.button.secondario:hover {
+    -fx-background-color: #d6def0;
+}
+.button:disabled {
+    -fx-opacity: 0.6;
+}
+
+/* Elenco delle partite nella lobby */
+.lista-partite {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+.lista-partite .list-cell,
+.lista-partite .list-cell:filled:selected,
+.lista-partite .list-cell:filled:hover {
+    -fx-background-color: transparent;
+    -fx-padding: 4 2;
+}
+.riga-partita {
+    -fx-background-color: #f6f8fc;
+    -fx-background-radius: 10;
+    -fx-border-color: #e3e8f2;
+    -fx-border-radius: 10;
+    -fx-padding: 12 16;
+}
+.lista-partite .list-cell:filled:selected .riga-partita {
+    -fx-border-color: #1d3a8a;
+}
+.id-partita {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1d3a8a;
+}
+.creatore-partita {
+    -fx-font-size: 14px;
+    -fx-text-fill: #2b3140;
+}
+
+/* Etichetta colorata dello stato */
+.etichetta-stato {
+    -fx-background-radius: 12;
+    -fx-padding: 3 10;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+.stato-in-attesa { -fx-background-color: #fff3cd; -fx-text-fill: #8a6100; }
+.stato-in-corso  { -fx-background-color: #fde2e4; -fx-text-fill: #a4161a; }
+.stato-terminata { -fx-background-color: #e6e8ec; -fx-text-fill: #4a5160; }
