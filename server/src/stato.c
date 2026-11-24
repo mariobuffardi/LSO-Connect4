@@ -5,6 +5,8 @@
 #include <string.h>   // memmove
 
 #include "stato.h"
+#include <sys/socket.h>  // shutdown
+
 #include "rete.h"     // invia_tutto
 
 /* Stato condiviso tra tutti i thread.
@@ -108,9 +110,15 @@ Partita *trova_partita(int id) {
 
 void invia_a_giocatore(int indice, const char *msg) {
     if (indice == NESSUNO || !giocatori[indice].occupato) return;
-    /* Se l'invio fallisce il client è caduto: se ne accorgerà il suo thread
-       con recv() e farà lui la pulizia. Qui non serve fare altro. */
-    invia_tutto(giocatori[indice].fd, msg);
+    /* Se l'invio fallisce, il client è caduto oppure non legge da troppo tempo
+       (timeout di invio, vedi main.c). In entrambi i casi la connessione non è
+       più affidabile: il messaggio potrebbe essere arrivato a metà.
+       shutdown() chiude la linea: il thread del client si sveglia da recv()
+       con "connessione chiusa" e fa la pulizia normale (rimuovi_giocatore).
+       Il socket NON viene chiuso qui con close(): lo chiude il suo thread. */
+    if (invia_tutto(giocatori[indice].fd, msg) < 0) {
+        shutdown(giocatori[indice].fd, SHUT_RDWR);
+    }
 }
 
 void invia_ai_giocatori(const Partita *p, const char *msg) {

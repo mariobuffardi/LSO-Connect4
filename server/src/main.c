@@ -17,13 +17,20 @@
 #include <pthread.h>     // thread POSIX
 #include <arpa/inet.h>   // htons, htonl, inet_ntoa
 #include <netinet/in.h>  // struct sockaddr_in
-#include <sys/socket.h>  // socket, bind, listen, accept, recv
+#include <sys/socket.h>  // socket, bind, listen, accept, recv, setsockopt
+#include <sys/time.h>    // struct timeval
 
 #include "stato.h"      // giocatori, partite, mutex
 #include "rete.h"       // leggi_riga
 #include "comandi.h"    // esegui_comando
 
 #define PORTA 5000
+
+/* Tempo massimo per inviare un messaggio a un client (in secondi).
+   Gli invii avvengono con mutex_stato preso: senza un limite, un client che
+   non legge (programma bloccato, rete lenta) fermerebbe tutto il server.
+   Un client sano riceve in pochi millisecondi, quindi 2 secondi bastano. */
+#define TIMEOUT_INVIO_SEC 2
 
 /* Funzione eseguita dal thread dedicato a un singolo client. */
 static void *gestisci_client(void *arg) {
@@ -68,6 +75,7 @@ static void *gestisci_client(void *arg) {
 
     /* Il client ha chiuso, c'è stato un errore, oppure ha scritto QUIT */
     printf("[client %d] disconnesso\n", fd);
+    fflush(stdout);              // senza fflush, in Docker o su file la riga resterebbe nel buffer
     rimuovi_giocatore(indice);   // libero il posto e sistemo le sue partite, poi chiudo il socket:
                                  // così nessun altro thread può più scrivere su questo fd
     close(fd);
@@ -116,6 +124,11 @@ int main(void) {
 
         /* Passo il descrittore al thread tramite memoria dinamica:
            ogni thread riceve la sua copia, senza condividere variabili del ciclo. */
+        /* Se un invio a questo client non riesce entro TIMEOUT_INVIO_SEC,
+           send() si arrende e restituisce un errore invece di aspettare per sempre. */
+        struct timeval limite = { .tv_sec = TIMEOUT_INVIO_SEC, .tv_usec = 0 };
+        setsockopt(client_fd, SOL_SOCKET, SO_SNDTIMEO, &limite, sizeof(limite));
+
         int *arg = malloc(sizeof(int));
         if (!arg) { close(client_fd); continue; }
         *arg = client_fd;
