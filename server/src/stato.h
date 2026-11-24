@@ -9,12 +9,12 @@
 #include <stdbool.h>   // bool, true, false
 #include <pthread.h>   // pthread_mutex_t
 
+#include "gioco.h"     // RIGHE, COLONNE, Griglia
+
 #define MAX_GIOCATORI 64   // client collegati contemporaneamente
 #define MAX_PARTITE   64   // partite esistenti contemporaneamente
 #define MAX_RICHIESTE 20   // richieste di JOIN per partita (vedi PROTOCOLLO.md)
 #define LUNG_NOME     16   // lunghezza massima del nome (vedi PROTOCOLLO.md)
-#define RIGHE         6
-#define COLONNE       7
 #define NESSUNO      (-1)  // indice "vuoto" negli array
 
 /* Stati di una partita, come in PROTOCOLLO.md */
@@ -36,7 +36,7 @@ typedef struct {
     int  creatore;               // indice in giocatori[] del creatore
     int  avversario;             // indice in giocatori[] dell'avversario (NESSUNO se manca)
     int  turno;                  // indice in giocatori[] di chi deve muovere
-    char griglia[RIGHE][COLONNE];          // '.' vuota, 'R' / 'G' pedine
+    Griglia griglia;                       // '.' vuota, 'R' / 'G' pedine (vedi gioco.h)
     int  richieste[MAX_RICHIESTE];         // indici in giocatori[] di chi ha chiesto JOIN
     int  n_richieste;                      // quante richieste ci sono nella lista
 } Partita;

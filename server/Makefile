@@ -18,11 +18,16 @@ server: $(OBJ)
 %.o: %.c
 	$(CC) $(CFLAGS) -c $< -o $@
 
+# Prove delle regole di gioco (gioco.c), senza avviare il server
+test: test/test_gioco.c src/gioco.c src/gioco.h
+	$(CC) -std=c11 -Wall -Wextra test/test_gioco.c src/gioco.c -o test_gioco
+	./test_gioco
+
 # Pulizia: cancella i file generati
 clean:
-	rm -f server $(OBJ) $(DEP)
+	rm -f server test_gioco $(OBJ) $(DEP)
 
 # Include le dipendenze dai .h (il - ignora i .d che ancora non esistono)
 -include $(DEP)
 
-.PHONY: clean
+.PHONY: clean test

@@ -69,9 +69,7 @@ static void cmd_create(int i) {
     p->avversario  = NESSUNO;
     p->turno       = NESSUNO;
     p->n_richieste = 0;
-    for (int r = 0; r < RIGHE; r++)
-        for (int c = 0; c < COLONNE; c++)
-            p->griglia[r][c] = '.';
+    gioco_svuota(p->griglia);
 
     invia_a_giocatore(i, "OK\n");
 

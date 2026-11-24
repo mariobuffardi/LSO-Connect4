@@ -1,6 +1,8 @@
 # ---- Server C ----
 # eseguibile prodotto dalla compilazione
 server/server
+# eseguibile delle prove (make test)
+server/test_gioco
 # file oggetto intermedi
 *.o
 # dipendenze generate dal Makefile
