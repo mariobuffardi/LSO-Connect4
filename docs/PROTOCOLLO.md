@@ -3,7 +3,7 @@
 - Trasporto: TCP, porta 5000.
 - Formato: testo UTF-8, un messaggio per riga terminato da `\n`.
 - Struttura: `COMANDO [argomenti separati da spazio]`.
-- Lunghezza massima di una riga: 256 caratteri. Righe più lunghe vengono rifiutate con `ERR BAD_ARGS`.
+- Lunghezza massima di una riga inviata dal client: 256 caratteri. Righe più lunghe vengono rifiutate con `ERR BAD_ARGS`. (Le righe del server, come `GAMES`, possono essere più lunghe.)
 - Alla connessione il server invia `OK benvenuto`. Il client deve poi fare `LOGIN` prima di qualsiasi altro comando.
 - I messaggi destinati a "tutti" o "gli altri" vengono inviati solo ai client che hanno già fatto `LOGIN`.
 
@@ -27,7 +27,7 @@ Da 1 a 16 caratteri: solo lettere, cifre e `_` (niente spazi né `:`), univoco t
 | `CREATE` | crea una nuova partita |
 | `LIST` | elenco delle partite |
 | `JOIN <id>` | richiesta di partecipare alla partita `<id>` |
-| `ACCEPT <nome>` / `REJECT <nome>` | risposta del creatore a una richiesta |
+| `ACCEPT <id> <nome>` / `REJECT <id> <nome>` | risposta del creatore alla richiesta di `<nome>` per la partita `<id>` (gli stessi valori di `JOIN_REQUEST`) |
 | `MOVE <colonna>` | mossa, colonna da 0 a 6 |
 | `REMATCH YES` / `REMATCH NO` | nuova partita a fine gioco |
 | `QUIT` | disconnessione |
@@ -46,7 +46,7 @@ Da 1 a 16 caratteri: solo lettere, cifre e `_` (niente spazi né `:`), univoco t
 | `TURN YOU` / `TURN OPP` | i due giocatori | di chi è il turno |
 | `OPPONENT_LEFT` | l'avversario | l'altro giocatore ha lasciato la partita |
 | `GAME_BUSY <id>` | gli altri | partita in corso, non più disponibile |
-| `GAME_REMOVED <id>` | gli altri | partita in attesa cancellata |
+| `GAME_REMOVED <id>` | gli altri | partita tolta dall'elenco: cancellata mentre era in attesa, oppure chiusa dopo la fine (niente rivincita) |
 | `RESULT WIN` / `LOSE` / `DRAW` | i due giocatori | esito |
 | `GAME_OVER <id>` | gli altri | partita conclusa |
 
@@ -65,8 +65,8 @@ Da 1 a 16 caratteri: solo lettere, cifre e `_` (niente spazi né `:`), univoco t
 
 ### Richieste di JOIN
 - Ogni partita `IN_ATTESA` ha una lista di richieste, di massimo 20.
-- Il creatore può accettarne una sola con `ACCEPT <nome>`. Quando accetta, la partita passa a `IN_CORSO` e tutte le altre richieste ricevono `REJECTED <id>`.
-- `REJECT <nome>` toglie quella richiesta dalla lista e invia `REJECTED <id>` al richiedente.
+- Il creatore può accettarne una sola con `ACCEPT <id> <nome>`. Quando accetta, la partita passa a `IN_CORSO` e tutte le altre richieste ricevono `REJECTED <id>`.
+- `REJECT <id> <nome>` toglie quella richiesta dalla lista e invia `REJECTED <id>` al richiedente.
 - Un giocatore può avere una sola richiesta in attesa alla volta.
 - Non si può fare `JOIN` a una partita creata da sé.
 - Se un richiedente si disconnette, o se nel frattempo entra in un'altra partita, la sua richiesta viene ritirata e il creatore riceve `JOIN_CANCELLED <id> <nome>`.
@@ -77,14 +77,14 @@ Da 1 a 16 caratteri: solo lettere, cifre e `_` (niente spazi né `:`), univoco t
 - Quando entra in una partita `IN_CORSO` (come creatore o come avversario accettato), le sue altre partite `IN_ATTESA` vengono cancellate: gli altri client ricevono `GAME_REMOVED <id>` e i richiedenti ricevono `REJECTED <id>`. Anche la sua eventuale richiesta di JOIN in attesa viene ritirata.
 
 ### Disconnessione
-- Se un giocatore si disconnette (anche chiudendo la GUI) durante una partita `IN_CORSO`, vince a tavolino l'avversario: riceve `OPPONENT_LEFT` e poi `RESULT WIN`. Gli altri client ricevono `GAME_OVER <id>`. La partita passa a `TERMINATA`, senza rivincita.
+- Se un giocatore si disconnette (anche chiudendo la GUI) durante una partita `IN_CORSO`, vince a tavolino l'avversario: riceve `OPPONENT_LEFT` e poi `RESULT WIN`. Gli altri client ricevono `GAME_OVER <id>`. La partita passa a `TERMINATA`, senza rivincita, e viene chiusa (`GAME_REMOVED <id>` agli altri).
 - Se si disconnette il creatore di una partita `IN_ATTESA`, la partita viene rimossa: gli altri ricevono `GAME_REMOVED <id>` e i richiedenti `REJECTED <id>`.
 - `QUIT` e una disconnessione improvvisa (il server la rileva quando `recv` restituisce 0 o un errore) si trattano allo stesso modo.
 
 ### Rivincita
 - A fine partita il server attende `REMATCH` da entrambi i giocatori.
 - Se tutti e due rispondono `YES`, la griglia viene azzerata e la partita torna `IN_CORSO`: i colori restano uguali e muove per primo chi non aveva iniziato la partita precedente. I giocatori ricevono `START`, `BOARD` e `TURN`; gli altri client ricevono `GAME_BUSY <id>`.
-- Se uno risponde `NO` o si disconnette, l'altro riceve `OPPONENT_LEFT` e la partita resta `TERMINATA`. Entrambi tornano liberi di creare o cercare partite.
+- Se uno risponde `NO` o si disconnette, l'altro riceve `OPPONENT_LEFT` e la partita viene chiusa: esce dall'elenco e gli altri client ricevono `GAME_REMOVED <id>`. Entrambi tornano liberi di creare o cercare partite.
 - Finché non risponde a `REMATCH`, il giocatore resta legato alla partita: un suo `CREATE` o `JOIN` vale come `REMATCH NO` e poi viene eseguito normalmente.
 
 ## Codici di errore

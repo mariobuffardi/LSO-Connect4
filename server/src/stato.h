@@ -25,7 +25,11 @@ typedef struct {
     bool occupato;               // true se questo posto dell'array è in uso
     int  fd;                     // socket del client
     char nome[LUNG_NOME + 1];    // nome scelto con LOGIN ("" finché non lo fa); +1 per '\0'
-    int  partita_id;             // ID della partita in corso (0 = nessuna)
+    int  partita_id;             // ID della partita che sta giocando (0 = nessuna).
+                                 // Resta impostato anche a fine partita, finché non
+                                 // risponde alla rivincita (vedi PROTOCOLLO.md)
+    int  richiesta_id;           // ID della partita a cui ha chiesto JOIN (0 = nessuna).
+                                 // Una sola richiesta alla volta (vedi PROTOCOLLO.md)
 } Giocatore;
 
 /* Una partita. Il posto è libero quando occupata == false. */
@@ -35,7 +39,10 @@ typedef struct {
     StatoPartita stato;
     int  creatore;               // indice in giocatori[] del creatore
     int  avversario;             // indice in giocatori[] dell'avversario (NESSUNO se manca)
-    int  turno;                  // indice in giocatori[] di chi deve muovere
+    int  turno;                  // indice in giocatori[] di chi deve muovere (NESSUNO se non si gioca)
+    int  primo;                  // chi ha mosso per primo in questa manche (nella rivincita inizia l'altro)
+    bool rivincita_creatore;     // il creatore ha risposto REMATCH YES
+    bool rivincita_avversario;   // l'avversario ha risposto REMATCH YES
     Griglia griglia;                       // '.' vuota, 'R' / 'G' pedine (vedi gioco.h)
     int  richieste[MAX_RICHIESTE];         // indici in giocatori[] di chi ha chiesto JOIN
     int  n_richieste;                      // quante richieste ci sono nella lista
@@ -68,6 +75,14 @@ const char *nome_stato(StatoPartita stato);
 
 /* Cerca una partita esistente per ID. Restituisce NULL se non c'è. */
 Partita *trova_partita(int id);
+
+/* Cerca un giocatore collegato (con LOGIN fatto) per nome.
+   Restituisce il suo indice in giocatori[], oppure NESSUNO. */
+int trova_giocatore(const char *nome);
+
+/* Toglie il giocatore dalla lista delle richieste di JOIN della partita
+   e azzera la sua richiesta_id. Restituisce true se c'era. */
+bool togli_richiesta(Partita *p, int indice);
 
 /* Invio dei messaggi (il messaggio deve finire con '\n') */
 void invia_a_giocatore(int indice, const char *msg);          // a un solo giocatore

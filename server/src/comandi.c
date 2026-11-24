@@ -6,12 +6,13 @@
  * controlli, modifiche allo stato e messaggi inviati avvengono "tutti insieme",
  * senza che un altro thread possa cambiare i dati nel mezzo.
  */
-#include <ctype.h>    // isalnum
+#include <ctype.h>    // isalnum, isdigit
 #include <stdio.h>    // snprintf
 #include <string.h>   // strchr, strcmp, strlen, strcpy
 
 #include "comandi.h"
 #include "stato.h"    // giocatori[], partite[], funzioni di invio
+#include "partita.h"  // inizio, fine, rivincita, abbandono
 
 /* Un nome valido ha da 1 a 16 caratteri: solo lettere, cifre e '_' (vedi PROTOCOLLO.md) */
 static bool nome_valido(const char *nome) {
@@ -44,8 +45,19 @@ static void cmd_login(int i, const char *argomenti) {
     invia_a_giocatore(i, "OK\n");
 }
 
+/* Se il giocatore aspetta ancora la rivincita (partita TERMINATA) e fa
+   CREATE, JOIN o ACCEPT, vale come REMATCH NO (vedi PROTOCOLLO.md). */
+static void lascia_partita_finita(int i) {
+    if (giocatori[i].partita_id == 0) return;
+    Partita *p = trova_partita(giocatori[i].partita_id);
+    if (p != NULL && p->stato == TERMINATA) {
+        partita_abbandona(i);
+    }
+}
+
 /* CREATE: nuova partita IN_ATTESA, annunciata a tutti con NEW_GAME. */
 static void cmd_create(int i) {
+    lascia_partita_finita(i);
     if (giocatori[i].partita_id != 0) {
         invia_a_giocatore(i, "ERR ALREADY_IN_GAME\n");
         return;
@@ -68,6 +80,9 @@ static void cmd_create(int i) {
     p->creatore    = i;
     p->avversario  = NESSUNO;
     p->turno       = NESSUNO;
+    p->primo       = NESSUNO;
+    p->rivincita_creatore   = false;
+    p->rivincita_avversario = false;
     p->n_richieste = 0;
     gioco_svuota(p->griglia);
 
@@ -92,6 +107,210 @@ static void cmd_list(int i) {
     }
     snprintf(msg + usati, sizeof(msg) - usati, "\n");
     invia_a_giocatore(i, msg);
+}
+
+/* Legge un numero intero positivo scritto solo con cifre (es. l'ID di JOIN).
+   Restituisce il numero, oppure -1 se il testo non è un numero valido. */
+static int leggi_id(const char *testo) {
+    size_t lung = strlen(testo);
+    if (lung < 1 || lung > 9) return -1;   // al massimo 9 cifre: niente overflow di int
+    int valore = 0;
+    for (size_t k = 0; k < lung; k++) {
+        if (!isdigit((unsigned char)testo[k])) return -1;
+        valore = valore * 10 + (testo[k] - '0');
+    }
+    return valore;
+}
+
+/* JOIN <id>: chiede di entrare nella partita <id>.
+   La richiesta finisce nella lista della partita e il creatore riceve JOIN_REQUEST. */
+static void cmd_join(int i, const char *argomenti) {
+    int id = leggi_id(argomenti);
+    if (id <= 0) {
+        invia_a_giocatore(i, "ERR BAD_ARGS JOIN vuole l'ID della partita\n");
+        return;
+    }
+    lascia_partita_finita(i);
+    if (giocatori[i].partita_id != 0) {
+        invia_a_giocatore(i, "ERR ALREADY_IN_GAME\n");
+        return;
+    }
+    if (giocatori[i].richiesta_id != 0) {
+        invia_a_giocatore(i, "ERR ALREADY_REQUESTED\n");
+        return;
+    }
+    Partita *p = trova_partita(id);
+    if (p == NULL) {
+        invia_a_giocatore(i, "ERR NO_SUCH_GAME\n");
+        return;
+    }
+    if (p->creatore == i) {
+        invia_a_giocatore(i, "ERR OWN_GAME\n");
+        return;
+    }
+    if (p->stato != IN_ATTESA) {
+        invia_a_giocatore(i, "ERR GAME_NOT_AVAILABLE\n");
+        return;
+    }
+    if (p->n_richieste >= MAX_RICHIESTE) {
+        invia_a_giocatore(i, "ERR REQUESTS_FULL\n");
+        return;
+    }
+
+    /* Tutto in regola: aggiungo la richiesta in fondo alla lista */
+    p->richieste[p->n_richieste++] = i;
+    giocatori[i].richiesta_id = id;
+    invia_a_giocatore(i, "OK\n");
+
+    char msg[64];
+    snprintf(msg, sizeof(msg), "JOIN_REQUEST %d %s\n", id, giocatori[i].nome);
+    invia_a_giocatore(p->creatore, msg);
+}
+
+/* Divide "<id> <nome>" (argomenti di ACCEPT e REJECT) e trova la richiesta.
+   Se va tutto bene restituisce la partita e mette in *richiedente l'indice
+   del giocatore; altrimenti invia l'errore giusto e restituisce NULL. */
+static Partita *trova_richiesta(int i, char *argomenti, int *richiedente) {
+    char *nome = strchr(argomenti, ' ');
+    if (nome == NULL || strchr(nome + 1, ' ') != NULL) {
+        invia_a_giocatore(i, "ERR BAD_ARGS servono l'ID della partita e il nome\n");
+        return NULL;
+    }
+    *nome = '\0';   // argomenti ora contiene solo l'ID
+    nome++;
+
+    int id = leggi_id(argomenti);
+    if (id <= 0) {
+        invia_a_giocatore(i, "ERR BAD_ARGS ID della partita non valido\n");
+        return NULL;
+    }
+    Partita *p = trova_partita(id);
+    if (p == NULL) {
+        invia_a_giocatore(i, "ERR NO_SUCH_GAME\n");
+        return NULL;
+    }
+    if (p->creatore != i) {
+        invia_a_giocatore(i, "ERR NOT_CREATOR\n");
+        return NULL;
+    }
+    if (p->stato != IN_ATTESA) {
+        invia_a_giocatore(i, "ERR GAME_NOT_AVAILABLE\n");
+        return NULL;
+    }
+    /* Cerco il nome nella lista delle richieste di questa partita */
+    for (int r = 0; r < p->n_richieste; r++) {
+        if (strcmp(giocatori[p->richieste[r]].nome, nome) == 0) {
+            *richiedente = p->richieste[r];
+            return p;
+        }
+    }
+    invia_a_giocatore(i, "ERR NO_SUCH_REQUEST\n");
+    return NULL;
+}
+
+/* REJECT <id> <nome>: il creatore rifiuta la richiesta di <nome> per la partita <id>. */
+static void cmd_reject(int i, char *argomenti) {
+    int j;
+    Partita *p = trova_richiesta(i, argomenti, &j);
+    if (p == NULL) return;   // errore già inviato
+
+    togli_richiesta(p, j);
+    invia_a_giocatore(i, "OK\n");
+
+    char msg[32];
+    snprintf(msg, sizeof(msg), "REJECTED %d\n", p->id);
+    invia_a_giocatore(j, msg);
+}
+
+/* ACCEPT <id> <nome>: il creatore accetta <nome> e la partita <id> inizia. */
+static void cmd_accept(int i, char *argomenti) {
+    lascia_partita_finita(i);
+    if (giocatori[i].partita_id != 0) {
+        invia_a_giocatore(i, "ERR ALREADY_IN_GAME\n");
+        return;
+    }
+    int j;
+    Partita *p = trova_richiesta(i, argomenti, &j);
+    if (p == NULL) return;   // errore già inviato
+
+    partita_inizia(p, j);    // OK, ACCEPTED, START, BOARD, TURN, GAME_BUSY, ...
+}
+
+/* MOVE <colonna>: mette una pedina. Se la mossa è valida non risponde OK:
+   invia BOARD e TURN, oppure BOARD e RESULT se la partita finisce. */
+static void cmd_move(int i, const char *argomenti) {
+    int colonna = leggi_id(argomenti);   // -1 se non è un numero
+    if (colonna < 0) {
+        invia_a_giocatore(i, "ERR BAD_ARGS MOVE vuole il numero della colonna\n");
+        return;
+    }
+    Partita *p = (giocatori[i].partita_id != 0) ? trova_partita(giocatori[i].partita_id) : NULL;
+    if (p == NULL || p->stato != IN_CORSO) {
+        invia_a_giocatore(i, "ERR NOT_PLAYING\n");
+        return;
+    }
+    if (p->turno != i) {
+        invia_a_giocatore(i, "ERR NOT_YOUR_TURN\n");
+        return;
+    }
+
+    char pedina = (i == p->creatore) ? 'R' : 'G';
+    int riga = gioco_cadi(p->griglia, colonna, pedina);
+    if (riga == COLONNA_NON_VALIDA) {
+        invia_a_giocatore(i, "ERR BAD_COLUMN\n");
+        return;
+    }
+    if (riga == COLONNA_PIENA) {
+        invia_a_giocatore(i, "ERR COLUMN_FULL\n");
+        return;
+    }
+
+    if (gioco_vittoria(p->griglia, riga, colonna)) {
+        p->turno = NESSUNO;
+        partita_invia_stato(p);          // BOARD (senza TURN: non tocca più a nessuno)
+        partita_termina(p, i);           // RESULT WIN / LOSE, GAME_OVER agli altri
+    } else if (gioco_griglia_piena(p->griglia)) {
+        p->turno = NESSUNO;
+        partita_invia_stato(p);
+        partita_termina(p, NESSUNO);     // RESULT DRAW
+    } else {
+        p->turno = partita_altro(p, i);  // passa il turno
+        partita_invia_stato(p);          // BOARD e TURN
+    }
+}
+
+/* REMATCH YES | REMATCH NO: risposta alla fine di una partita. */
+static void cmd_rematch(int i, const char *argomenti) {
+    Partita *p = (giocatori[i].partita_id != 0) ? trova_partita(giocatori[i].partita_id) : NULL;
+    if (p == NULL || p->stato != TERMINATA) {
+        invia_a_giocatore(i, "ERR NO_REMATCH_PENDING\n");
+        return;
+    }
+    if (strcmp(argomenti, "NO") == 0) {
+        invia_a_giocatore(i, "OK\n");
+        partita_abbandona(i);   // l'altro riceve OPPONENT_LEFT, la partita si chiude
+        return;
+    }
+    if (strcmp(argomenti, "YES") != 0) {
+        invia_a_giocatore(i, "ERR BAD_ARGS REMATCH vuole YES o NO\n");
+        return;
+    }
+
+    invia_a_giocatore(i, "OK\n");
+    if (i == p->creatore) p->rivincita_creatore = true;
+    else                  p->rivincita_avversario = true;
+
+    if (p->rivincita_creatore && p->rivincita_avversario) {
+        partita_ricomincia(p);   // START, BOARD, TURN ai due, GAME_BUSY agli altri
+    }
+}
+
+/* true per i comandi che esistono ma richiedono il LOGIN */
+static bool comando_dopo_login(const char *comando) {
+    const char *elenco[] = { "CREATE", "LIST", "JOIN", "ACCEPT", "REJECT", "MOVE", "REMATCH" };
+    for (size_t k = 0; k < sizeof(elenco) / sizeof(elenco[0]); k++)
+        if (strcmp(comando, elenco[k]) == 0) return true;
+    return false;
 }
 
 /* QUIT: il server risponde OK; poi il thread chiude la connessione. */
@@ -123,20 +342,30 @@ bool esegui_comando(int indice, char *riga) {
         continua = cmd_quit(indice);
     } else if (strcmp(comando, "LOGIN") == 0) {
         cmd_login(indice, argomenti);
+    } else if (!comando_dopo_login(comando)) {
+        /* Comando sconosciuto */
+        invia_a_giocatore(indice, "ERR UNKNOWN_COMMAND\n");
+    } else if (!loggato(indice)) {
+        /* Da qui in poi: comandi che richiedono il LOGIN */
+        invia_a_giocatore(indice, "ERR NOT_LOGGED\n");
     } else if (strcmp(comando, "CREATE") == 0 || strcmp(comando, "LIST") == 0) {
-        /* Comandi che richiedono il LOGIN */
-        if (!loggato(indice)) {
-            invia_a_giocatore(indice, "ERR NOT_LOGGED\n");
-        } else if (argomenti[0] != '\0') {
+        if (argomenti[0] != '\0') {
             invia_a_giocatore(indice, "ERR BAD_ARGS il comando non vuole argomenti\n");
         } else if (strcmp(comando, "CREATE") == 0) {
             cmd_create(indice);
         } else {
             cmd_list(indice);
         }
-    } else {
-        /* Comando sconosciuto (JOIN, ACCEPT, MOVE, ... arriveranno con la logica di gioco) */
-        invia_a_giocatore(indice, "ERR UNKNOWN_COMMAND\n");
+    } else if (strcmp(comando, "JOIN") == 0) {
+        cmd_join(indice, argomenti);
+    } else if (strcmp(comando, "ACCEPT") == 0) {
+        cmd_accept(indice, argomenti);
+    } else if (strcmp(comando, "REJECT") == 0) {
+        cmd_reject(indice, argomenti);
+    } else if (strcmp(comando, "MOVE") == 0) {
+        cmd_move(indice, argomenti);
+    } else if (strcmp(comando, "REMATCH") == 0) {
+        cmd_rematch(indice, argomenti);
     }
 
     pthread_mutex_unlock(&mutex_stato);

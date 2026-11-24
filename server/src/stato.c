@@ -2,12 +2,13 @@
  * stato.c - Definizione dei dati condivisi e delle funzioni che li modificano.
  */
 #include <stdio.h>    // snprintf
-#include <string.h>   // memmove
+#include <string.h>   // memmove, strcmp
 
 #include "stato.h"
 #include <sys/socket.h>  // shutdown
 
 #include "rete.h"     // invia_tutto
+#include "partita.h"  // partita_abbandona
 
 /* Stato condiviso tra tutti i thread.
    Gli array globali partono azzerati: tutti i posti sono liberi (false). */
@@ -34,6 +35,7 @@ int aggiungi_giocatore(int fd) {
             giocatori[i].fd = fd;
             giocatori[i].nome[0] = '\0';     // non ha ancora fatto LOGIN
             giocatori[i].partita_id = 0;
+            giocatori[i].richiesta_id = 0;
             indice = i;
             break;
         }
@@ -42,15 +44,16 @@ int aggiungi_giocatore(int fd) {
     return indice;
 }
 
-/* Toglie il giocatore dalla lista delle richieste di JOIN di una partita.
-   Restituisce true se c'era. */
-static bool togli_richiesta(Partita *p, int indice) {
+/* Toglie il giocatore dalla lista delle richieste di JOIN di una partita
+   e azzera la sua richiesta_id. Restituisce true se c'era. */
+bool togli_richiesta(Partita *p, int indice) {
     for (int r = 0; r < p->n_richieste; r++) {
         if (p->richieste[r] == indice) {
             /* sposto indietro di un posto le richieste successive */
             memmove(&p->richieste[r], &p->richieste[r + 1],
                     (size_t)(p->n_richieste - r - 1) * sizeof(int));
             p->n_richieste--;
+            giocatori[indice].richiesta_id = 0;
             return true;
         }
     }
@@ -61,6 +64,10 @@ static bool togli_richiesta(Partita *p, int indice) {
 void rimuovi_giocatore(int indice) {
     char msg[64];
     pthread_mutex_lock(&mutex_stato);
+
+    /* Se stava giocando (o aspettava la rivincita): vittoria a tavolino
+       per l'avversario, oppure fine della rivincita */
+    partita_abbandona(indice);
 
     for (int k = 0; k < MAX_PARTITE; k++) {
         Partita *p = &partite[k];
@@ -74,14 +81,13 @@ void rimuovi_giocatore(int indice) {
             snprintf(msg, sizeof(msg), "JOIN_CANCELLED %d %s\n", p->id, giocatori[indice].nome);
             invia_a_giocatore(p->creatore, msg);
         }
-        /* Partita IN_CORSO o TERMINATA (vittoria a tavolino, rivincita):
-           arriva con la logica di gioco. */
     }
 
     giocatori[indice].occupato = false;
     giocatori[indice].fd = -1;
     giocatori[indice].nome[0] = '\0';   // il nome torna libero
     giocatori[indice].partita_id = 0;
+    giocatori[indice].richiesta_id = 0;
     pthread_mutex_unlock(&mutex_stato);
 }
 
@@ -99,6 +105,13 @@ const char *nome_stato(StatoPartita stato) {
         case TERMINATA: return "TERMINATA";
     }
     return "?";
+}
+
+int trova_giocatore(const char *nome) {
+    for (int k = 0; k < MAX_GIOCATORI; k++)
+        if (giocatori[k].occupato && loggato(k) && strcmp(giocatori[k].nome, nome) == 0)
+            return k;
+    return NESSUNO;
 }
 
 Partita *trova_partita(int id) {
@@ -139,9 +152,11 @@ void cancella_partita_in_attesa(Partita *p, int escluso) {
 
     /* 1. Chi aveva chiesto di entrare riceve REJECTED */
     snprintf(msg, sizeof(msg), "REJECTED %d\n", p->id);
-    for (int r = 0; r < p->n_richieste; r++)
+    for (int r = 0; r < p->n_richieste; r++) {
+        giocatori[p->richieste[r]].richiesta_id = 0;   // la sua richiesta non esiste più
         if (p->richieste[r] != escluso)
             invia_a_giocatore(p->richieste[r], msg);
+    }
 
     /* 2. Tutti gli altri client loggati ricevono GAME_REMOVED */
     snprintf(msg, sizeof(msg), "GAME_REMOVED %d\n", p->id);
