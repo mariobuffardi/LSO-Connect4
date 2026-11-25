@@ -1,8 +1,6 @@
 package forza4.gui.views;
 
-import forza4.gui.Navigatore;
-import forza4.gui.PartitaInfo;
-import javafx.collections.FXCollections;
+import forza4.model.PartitaInfo;
 import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
 import javafx.scene.Parent;
@@ -17,20 +15,23 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 /**
- * Lobby: l'elenco delle partite e il pulsante per crearne una nuova.
- * All'apertura chiede LIST; poi si aggiorna da sola con i messaggi del server:
- *   GAMES ...         -> elenco completo
- *   NEW_GAME id nome  -> una partita in più
- *   GAME_REMOVED id   -> una partita in meno
- *   GAME_BUSY id      -> la partita è in corso
- *   GAME_OVER id      -> la partita è terminata
- * Il pulsante per unirsi a una partita arriva con JOIN.
+ * Lobby: solo grafica. Mostra l'elenco delle partite (che riceve già pronto
+ * dal modello) e i pulsanti. Quando si preme un pulsante avvisa il
+ * LobbyController; non sa niente del server né del protocollo.
  */
 public class LobbyView {
 
-    public static Parent crea(Navigatore navigatore) {
-        String mioNome = navigatore.getNomeGiocatore();
+    private final StackPane radice;
+    private final Label messaggio = new Label();
 
+    /**
+     * @param mioNome        nome del giocatore, per l'intestazione e per "creata da te"
+     * @param partite        l'elenco del modello: quando cambia, la lista si ridisegna da sola
+     * @param allaCreazione  cosa fare quando si preme "Crea partita"
+     * @param allAggiornamento cosa fare quando si preme "Aggiorna"
+     */
+    public LobbyView(String mioNome, ObservableList<PartitaInfo> partite,
+                     Runnable allaCreazione, Runnable allAggiornamento) {
         // --- Intestazione ---
         Label titolo = new Label("Partite");
         titolo.getStyleClass().add("titolo-lobby");
@@ -38,8 +39,6 @@ public class LobbyView {
         giocatore.getStyleClass().add("sottotitolo");
 
         // --- Elenco delle partite ---
-        // ObservableList: quando cambia, la ListView si ridisegna da sola
-        ObservableList<PartitaInfo> partite = FXCollections.observableArrayList();
         ListView<PartitaInfo> lista = new ListView<>(partite);
         lista.getStyleClass().add("lista-partite");
         lista.setPlaceholder(new Label("Nessuna partita disponibile: creane una!"));
@@ -49,63 +48,16 @@ public class LobbyView {
         // --- Pulsanti e barra dei messaggi ---
         Button pulsanteCrea = new Button("Crea partita");
         pulsanteCrea.getStyleClass().add("primario");
+        pulsanteCrea.setOnAction(e -> allaCreazione.run());
+
         Button pulsanteAggiorna = new Button("Aggiorna");
         pulsanteAggiorna.getStyleClass().add("secondario");
+        pulsanteAggiorna.setOnAction(e -> allAggiornamento.run());
+
         HBox pulsanti = new HBox(10, pulsanteAggiorna, pulsanteCrea);
         pulsanti.setAlignment(Pos.CENTER_RIGHT);
 
-        Label messaggio = new Label();
         messaggio.getStyleClass().add("info");
-
-        pulsanteCrea.setOnAction(e -> navigatore.invia("CREATE"));
-        pulsanteAggiorna.setOnAction(e -> navigatore.invia("LIST"));
-
-        // --- Messaggi del server (arrivano già sul thread di JavaFX, vedi Navigatore) ---
-        navigatore.setGestoreMessaggi(msg -> {
-            String[] parti = msg.split(" ");
-            try {
-                switch (parti[0]) {
-                    case "GAMES":
-                        partite.clear();
-                        for (int k = 1; k < parti.length; k++) {
-                            String[] campi = parti[k].split(":");   // id:creatore:stato
-                            if (campi.length == 3) {
-                                partite.add(new PartitaInfo(Integer.parseInt(campi[0]), campi[1], campi[2]));
-                            }
-                        }
-                        break;
-                    case "NEW_GAME": {
-                        int id = Integer.parseInt(parti[1]);
-                        partite.removeIf(p -> p.id() == id);
-                        partite.add(new PartitaInfo(id, parti[2], "IN_ATTESA"));
-                        if (parti[2].equals(mioNome)) {
-                            mostraInfo(messaggio, "Hai creato la partita #" + id + ": in attesa di un avversario");
-                        }
-                        break;
-                    }
-                    case "GAME_REMOVED": {
-                        int id = Integer.parseInt(parti[1]);
-                        partite.removeIf(p -> p.id() == id);
-                        break;
-                    }
-                    case "GAME_BUSY":
-                        cambiaStato(partite, Integer.parseInt(parti[1]), "IN_CORSO");
-                        break;
-                    case "GAME_OVER":
-                        cambiaStato(partite, Integer.parseInt(parti[1]), "TERMINATA");
-                        break;
-                    case "ERR":
-                        mostraErrore(messaggio, testoErrore(parti.length > 1 ? parti[1] : "", msg));
-                        break;
-                    default:
-                        // "OK" e i messaggi delle fasi successive: per ora niente da fare
-                        break;
-                }
-            } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
-                // Messaggio malformato: lo ignoro
-            }
-        });
-        navigatore.invia("LIST");   // primo elenco delle partite
 
         // --- Composizione della schermata ---
         VBox intestazione = new VBox(2, titolo, giocatore);
@@ -114,38 +66,42 @@ public class LobbyView {
         scheda.setMaxWidth(600);
         scheda.setMaxHeight(VBox.USE_PREF_SIZE);
 
-        StackPane radice = new StackPane(scheda);
+        radice = new StackPane(scheda);
         radice.getStyleClass().add("sfondo");
+    }
+
+    public Parent getRadice() {
         return radice;
     }
 
-    /** Sostituisce la partita con quell'ID con una copia nel nuovo stato. */
-    private static void cambiaStato(ObservableList<PartitaInfo> partite, int id, String stato) {
-        for (int k = 0; k < partite.size(); k++) {
-            PartitaInfo p = partite.get(k);
-            if (p.id() == id) {
-                partite.set(k, new PartitaInfo(id, p.creatore(), stato));
-            }
+    /** Messaggio informativo (es. "Hai creato la partita #3"). */
+    public void mostraInfo(String testo) {
+        messaggio.getStyleClass().setAll("label", "info");
+        messaggio.setText(testo);
+    }
+
+    /** Messaggio di errore, in rosso. */
+    public void mostraErrore(String testo) {
+        messaggio.getStyleClass().setAll("label", "errore");
+        messaggio.setText(testo);
+    }
+
+    /** Lo stato scritto per l'utente. */
+    private static String statoLeggibile(String stato) {
+        switch (stato) {
+            case "IN_ATTESA": return "In attesa";
+            case "IN_CORSO":  return "In corso";
+            case "TERMINATA": return "Terminata";
+            default:          return stato;
         }
     }
 
-    private static void mostraInfo(Label etichetta, String testo) {
-        etichetta.getStyleClass().setAll("label", "info");
-        etichetta.setText(testo);
-    }
-
-    private static void mostraErrore(Label etichetta, String testo) {
-        etichetta.getStyleClass().setAll("label", "errore");
-        etichetta.setText(testo);
-    }
-
-    /** Trasforma il codice di un ERR in un testo per l'utente. */
-    private static String testoErrore(String codice, String msg) {
-        switch (codice) {
-            case "ALREADY_IN_GAME": return "Stai già giocando una partita";
-            case "SERVER_FULL":     return "Il server ha raggiunto il numero massimo di partite";
-            case "NOT_LOGGED":      return "Devi prima effettuare l'accesso";
-            default:                return "Errore dal server: " + msg;
+    /** Il nome della classe CSS che colora l'etichetta dello stato. */
+    private static String classeStato(String stato) {
+        switch (stato) {
+            case "IN_ATTESA": return "stato-in-attesa";
+            case "IN_CORSO":  return "stato-in-corso";
+            default:          return "stato-terminata";
         }
     }
 
@@ -175,8 +131,8 @@ public class LobbyView {
             Region spazio = new Region();               // spinge l'etichetta dello stato a destra
             HBox.setHgrow(spazio, Priority.ALWAYS);
 
-            Label stato = new Label(partita.statoLeggibile());
-            stato.getStyleClass().addAll("etichetta-stato", partita.classeStato());
+            Label stato = new Label(statoLeggibile(partita.stato()));
+            stato.getStyleClass().addAll("etichetta-stato", classeStato(partita.stato()));
 
             HBox riga = new HBox(12, id, creatore, spazio, stato);
             riga.setAlignment(Pos.CENTER_LEFT);
