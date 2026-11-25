@@ -29,7 +29,7 @@ public class PartitaController {
         this.navigatore = navigatore;
         this.sessione = sessione;
         this.modello = new ModelloPartita(id, colore, avversario);
-        this.view = new PartitaView(modello, this::mossa, this::rivincita, this::torna);
+        this.view = new PartitaView(modello, this::mossa, this::rivincita, this::torna, this::abbandona);
 
         sessione.setGestoreMessaggi(this::gestisci);
         view.aggiorna(modello);
@@ -74,6 +74,12 @@ public class PartitaController {
         navigatore.mostraLobby();
     }
 
+    /** Pulsante "Abbandona" (durante la partita, dopo la conferma): l'avversario vince a tavolino. */
+    private void abbandona() {
+        sessione.invia(Protocollo.leave());
+        navigatore.mostraLobby();   // la risposta OK arriva alla lobby, che la ignora
+    }
+
     // ---------------- Messaggi del server ----------------
 
     private void gestisci(Messaggio m) {
@@ -89,12 +95,15 @@ public class PartitaController {
                 }
             }
             case "OPPONENT_LEFT" -> {
-                modello.setAvversarioUscito();
                 if (modello.isFinita()) {
-                    view.mostraInfo(nomeAvversario() + " non vuole la rivincita");
+                    // La partita era già finita: l'esito resta quello vero, salta solo la rivincita
+                    view.mostraInfo(nomeAvversario() + " è tornato alla lobby: la rivincita non è più possibile");
                 } else {
-                    view.mostraInfo(nomeAvversario() + " ha lasciato la partita");   // segue RESULT WIN
+                    // Ha lasciato mentre si giocava: segue RESULT WIN, vittoria a tavolino
+                    modello.setVintaATavolino();
+                    view.mostraInfo(nomeAvversario() + " ha abbandonato la partita");
                 }
+                modello.setAvversarioUscito();
             }
             case "START" -> {
                 // Rivincita accettata da tutti e due: si ricomincia con la griglia vuota

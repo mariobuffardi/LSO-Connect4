@@ -51,6 +51,11 @@ public final class Protocollo {
         return si ? "REMATCH YES" : "REMATCH NO";
     }
 
+    /** Lascia la partita in corso (l'avversario vince a tavolino). */
+    public static String leave() {
+        return "LEAVE";
+    }
+
     public static String quit() {
         return "QUIT";
     }

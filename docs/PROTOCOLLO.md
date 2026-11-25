@@ -30,6 +30,7 @@ Da 1 a 16 caratteri: solo lettere, cifre e `_` (niente spazi né `:`), univoco t
 | `ACCEPT <id> <nome>` / `REJECT <id> <nome>` | risposta del creatore alla richiesta di `<nome>` per la partita `<id>` (gli stessi valori di `JOIN_REQUEST`) |
 | `MOVE <colonna>` | mossa, colonna da 0 a 6 |
 | `REMATCH YES` / `REMATCH NO` | nuova partita a fine gioco |
+| `LEAVE` | lascia la partita in cui si trova (abbandono) |
 | `QUIT` | disconnessione |
 
 ## Server → Client
@@ -79,6 +80,7 @@ Da 1 a 16 caratteri: solo lettere, cifre e `_` (niente spazi né `:`), univoco t
 ### Disconnessione
 - Se un giocatore si disconnette (anche chiudendo la GUI) durante una partita `IN_CORSO`, vince a tavolino l'avversario: riceve `OPPONENT_LEFT` e poi `RESULT WIN`. Gli altri client ricevono `GAME_OVER <id>`. La partita passa a `TERMINATA`, senza rivincita, e viene chiusa (`GAME_REMOVED <id>` agli altri).
 - Se si disconnette il creatore di una partita `IN_ATTESA`, la partita viene rimossa: gli altri ricevono `GAME_REMOVED <id>` e i richiedenti `REJECTED <id>`.
+- `LEAVE` (abbandono) si tratta come una disconnessione, ma il giocatore resta collegato: riceve `OK` e torna libero di creare o cercare partite. Durante una partita `IN_CORSO` l'avversario vince a tavolino; a partita `TERMINATA` vale come `REMATCH NO`.
 - `QUIT` e una disconnessione improvvisa (il server la rileva quando `recv` restituisce 0 o un errore) si trattano allo stesso modo.
 
 ### Rivincita
@@ -105,7 +107,7 @@ Formato: `ERR <CODICE>`, con testo libero facoltativo dopo il codice. Il client 
 | `ERR REQUESTS_FULL` | la lista di 20 richieste è piena |
 | `ERR NOT_CREATOR` | `ACCEPT` o `REJECT` da chi non è il creatore |
 | `ERR NO_SUCH_REQUEST` | nessuna richiesta da quel nome |
-| `ERR NOT_PLAYING` | `MOVE` senza una partita in corso |
+| `ERR NOT_PLAYING` | `MOVE` senza una partita in corso, oppure `LEAVE` senza una partita |
 | `ERR NOT_YOUR_TURN` | `MOVE` quando non tocca a te |
 | `ERR BAD_COLUMN` | colonna fuori da 0-6 |
 | `ERR COLUMN_FULL` | colonna già piena |

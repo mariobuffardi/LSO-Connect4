@@ -19,6 +19,7 @@ public class ModelloPartita {
     private boolean mioTurno = false;
     private Esito esito = Esito.NESSUNO;
     private boolean avversarioUscito = false;   // ha lasciato la partita o rifiutato la rivincita
+    private boolean vintaATavolino = false;     // l'avversario ha abbandonato MENTRE si giocava
     private boolean rivincitaChiesta = false;   // ho già risposto REMATCH YES
 
     public ModelloPartita(int id, char mioColore, String avversario) {
@@ -35,6 +36,7 @@ public class ModelloPartita {
         mioTurno = false;
         esito = Esito.NESSUNO;
         rivincitaChiesta = false;
+        vintaATavolino = false;
     }
 
     private void svuota() {
@@ -78,6 +80,8 @@ public class ModelloPartita {
     public boolean isFinita()             { return esito != Esito.NESSUNO; }
     public boolean isAvversarioUscito()   { return avversarioUscito; }
     public void setAvversarioUscito()     { avversarioUscito = true; }
+    public boolean isVintaATavolino()     { return vintaATavolino; }
+    public void setVintaATavolino()       { vintaATavolino = true; }
     public boolean isRivincitaChiesta()   { return rivincitaChiesta; }
     public void setRivincitaChiesta()     { rivincitaChiesta = true; }
 }
