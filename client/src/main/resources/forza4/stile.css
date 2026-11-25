@@ -131,3 +131,66 @@
 .stato-in-attesa { -fx-background-color: #fff3cd; -fx-text-fill: #8a6100; }
 .stato-in-corso  { -fx-background-color: #fde2e4; -fx-text-fill: #a4161a; }
 .stato-terminata { -fx-background-color: #e6e8ec; -fx-text-fill: #4a5160; }
+
+/* ---------------- Lobby: richieste di JOIN ---------------- */
+.titolo-sezione {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1d3a8a;
+}
+.riga-richiesta {
+    -fx-background-color: #fff8e1;
+    -fx-border-color: #ffd86b;
+    -fx-padding: 8 12;
+}
+.button.piccolo {
+    -fx-padding: 6 14;
+    -fx-font-size: 13px;
+}
+
+/* ---------------- Schermata di gioco ---------------- */
+.turno {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #5b6475;
+}
+.turno-mio {
+    -fx-text-fill: #1f9d55;
+}
+
+/* La tavola blu con i fori */
+.tavola {
+    -fx-background-color: #1d4ed8;
+    -fx-background-radius: 16;
+    -fx-padding: 12;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 12, 0.2, 0, 4);
+}
+.cella {
+    -fx-background-radius: 30;
+    -fx-cursor: hand;
+}
+.cella-attiva {
+    -fx-background-color: rgba(255, 255, 255, 0.22);   /* colonna sotto il mouse */
+}
+.foro {
+    -fx-fill: #eef2fb;
+}
+.pedina-rossa {
+    -fx-fill: #e63946;
+    -fx-stroke: #b42330;
+    -fx-stroke-width: 2;
+}
+.pedina-gialla {
+    -fx-fill: #ffc531;
+    -fx-stroke: #d9a300;
+    -fx-stroke-width: 2;
+}
+
+/* Esito a fine partita */
+.esito {
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+}
+.esito-vittoria  { -fx-text-fill: #1f9d55; }
+.esito-sconfitta { -fx-text-fill: #d62839; }
+.esito-pareggio  { -fx-text-fill: #1d3a8a; }

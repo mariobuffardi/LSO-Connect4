@@ -2,6 +2,7 @@ package forza4.gui;
 
 import forza4.controller.LobbyController;
 import forza4.controller.LoginController;
+import forza4.controller.PartitaController;
 import forza4.controller.Sessione;
 import java.net.URL;
 import javafx.scene.Parent;
@@ -48,6 +49,11 @@ public class Navigatore {
     }
 
     public void mostraLobby() {
-        mostra(new LobbyController(sessione).getRadice());
+        mostra(new LobbyController(this, sessione).getRadice());
+    }
+
+    /** Mostra la schermata di gioco della partita "id": il mio colore e il nome dell'avversario. */
+    public void mostraPartita(int id, char colore, String avversario) {
+        mostra(new PartitaController(this, sessione, id, colore, avversario).getRadice());
     }
 }
