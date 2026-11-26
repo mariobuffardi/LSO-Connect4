@@ -3,6 +3,7 @@ package forza4.gui.views;
 import forza4.model.PartitaInfo;
 import forza4.model.Richiesta;
 import java.util.function.Consumer;
+import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
@@ -31,15 +32,19 @@ public class LobbyView {
      * @param mioNome          nome del giocatore, per l'intestazione e per "creata da te"
      * @param partite          l'elenco del modello: quando cambia, la lista si ridisegna da sola
      * @param richieste        le richieste di JOIN per le mie partite
+     * @param miaRichiesta     la mia richiesta di JOIN in attesa (null se non ce n'è)
      * @param allaCreazione    cosa fare quando si preme "Crea partita"
      * @param allAggiornamento cosa fare quando si preme "Aggiorna"
      * @param allUnione        cosa fare quando si preme "Unisciti" (riceve la partita scelta)
      * @param allAccettazione  cosa fare quando si accetta una richiesta
      * @param alRifiuto        cosa fare quando si rifiuta una richiesta
+     * @param allAnnullamento  cosa fare quando si annulla la mia richiesta
      */
     public LobbyView(String mioNome, ObservableList<PartitaInfo> partite, ObservableList<Richiesta> richieste,
+                     ReadOnlyObjectProperty<PartitaInfo> miaRichiesta,
                      Runnable allaCreazione, Runnable allAggiornamento, Consumer<PartitaInfo> allUnione,
-                     Consumer<Richiesta> allAccettazione, Consumer<Richiesta> alRifiuto) {
+                     Consumer<Richiesta> allAccettazione, Consumer<Richiesta> alRifiuto,
+                     Runnable allAnnullamento) {
         // --- Intestazione ---
         Label titolo = new Label("Partite");
         titolo.getStyleClass().add("titolo-lobby");
@@ -57,6 +62,34 @@ public class LobbyView {
         sezioneRichieste.getStyleClass().add("sezione-richieste");
         aggiornaVisibilita(sezioneRichieste, richieste);
         richieste.addListener((ListChangeListener<Richiesta>) c -> aggiornaVisibilita(sezioneRichieste, richieste));
+
+        // --- La mia richiesta di JOIN in attesa (visibile solo se c'è) ---
+        Label titoloMiaRichiesta = new Label("La tua richiesta");
+        titoloMiaRichiesta.getStyleClass().add("titolo-sezione");
+        Label testoMiaRichiesta = new Label();
+        testoMiaRichiesta.setWrapText(true);
+        Button pulsanteAnnulla = new Button("Annulla");
+        pulsanteAnnulla.getStyleClass().add("secondario");
+        pulsanteAnnulla.setOnAction(e -> allAnnullamento.run());
+        Region spazioRichiesta = new Region();          // spinge "Annulla" a destra
+        HBox.setHgrow(spazioRichiesta, Priority.ALWAYS);
+        HBox rigaMiaRichiesta = new HBox(12, testoMiaRichiesta, spazioRichiesta, pulsanteAnnulla);
+        rigaMiaRichiesta.setAlignment(Pos.CENTER_LEFT);
+        rigaMiaRichiesta.getStyleClass().add("riga-richiesta");
+        VBox sezioneMiaRichiesta = new VBox(6, titoloMiaRichiesta, rigaMiaRichiesta);
+        sezioneMiaRichiesta.getStyleClass().add("sezione-richieste");
+        Runnable aggiornaMiaRichiesta = () -> {
+            PartitaInfo r = miaRichiesta.get();
+            boolean ciE = r != null;
+            sezioneMiaRichiesta.setVisible(ciE);
+            sezioneMiaRichiesta.setManaged(ciE);
+            if (ciE) {
+                testoMiaRichiesta.setText("Partita #" + r.id() + " di " + r.creatore()
+                        + ": in attesa di risposta. Annullala per chiederne un'altra.");
+            }
+        };
+        aggiornaMiaRichiesta.run();
+        miaRichiesta.addListener((oss, prima, dopo) -> aggiornaMiaRichiesta.run());
 
         // --- Elenco delle partite ---
         ListView<PartitaInfo> lista = new ListView<>(partite);
@@ -80,11 +113,13 @@ public class LobbyView {
             PartitaInfo scelta = lista.getSelectionModel().getSelectedItem();
             boolean possibile = scelta != null
                     && scelta.stato().equals("IN_ATTESA")
-                    && !scelta.creatore().equals(mioNome);
+                    && !scelta.creatore().equals(mioNome)
+                    && miaRichiesta.get() == null;          // una richiesta alla volta
             pulsanteUnisciti.setDisable(!possibile);
         };
         lista.getSelectionModel().selectedItemProperty().addListener((oss, prima, dopo) -> aggiornaUnisciti.run());
         partite.addListener((ListChangeListener<PartitaInfo>) c -> aggiornaUnisciti.run());
+        miaRichiesta.addListener((oss, prima, dopo) -> aggiornaUnisciti.run());
 
         Button pulsanteCrea = new Button("Crea partita");
         pulsanteCrea.getStyleClass().add("secondario");
@@ -102,7 +137,7 @@ public class LobbyView {
 
         // --- Composizione della schermata ---
         VBox intestazione = new VBox(2, titolo, giocatore);
-        VBox scheda = new VBox(14, intestazione, sezioneRichieste, lista, pulsanti, messaggio);
+        VBox scheda = new VBox(14, intestazione, sezioneMiaRichiesta, sezioneRichieste, lista, pulsanti, messaggio);
         scheda.getStyleClass().add("scheda");
         scheda.setMaxWidth(620);
         scheda.setMaxHeight(VBox.USE_PREF_SIZE);

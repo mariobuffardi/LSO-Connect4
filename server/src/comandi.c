@@ -165,6 +165,33 @@ static void cmd_join(int i, const char *argomenti) {
     char msg[64];
     snprintf(msg, sizeof(msg), "JOIN_REQUEST %d %s\n", id, giocatori[i].nome);
     invia_a_giocatore(p->creatore, msg);
+
+    /* Conferma al richiedente: la richiesta è registrata (il client la mostra solo ora) */
+    snprintf(msg, sizeof(msg), "JOIN_SENT %d %s\n", id, giocatori[p->creatore].nome);
+    invia_a_giocatore(i, msg);
+}
+
+/* CANCEL_JOIN <id>: il giocatore ritira la sua richiesta per la partita <id>.
+   Lui e il creatore ricevono JOIN_CANCELLED <id> <nome>. */
+static void cmd_cancel_join(int i, const char *argomenti) {
+    int id = leggi_id(argomenti);
+    if (id <= 0) {
+        invia_a_giocatore(i, "ERR BAD_ARGS CANCEL_JOIN vuole l'ID della partita\n");
+        return;
+    }
+    /* La richiesta deve esistere ed essere proprio per questa partita
+       (potrebbe essere già stata accettata o rifiutata nel frattempo) */
+    Partita *p = (giocatori[i].richiesta_id == id) ? trova_partita(id) : NULL;
+    if (p == NULL || !togli_richiesta(p, i)) {
+        invia_a_giocatore(i, "ERR NO_SUCH_REQUEST\n");
+        return;
+    }
+    invia_a_giocatore(i, "OK\n");
+
+    char msg[64];
+    snprintf(msg, sizeof(msg), "JOIN_CANCELLED %d %s\n", id, giocatori[i].nome);
+    invia_a_giocatore(i, msg);            // conferma a chi annulla
+    invia_a_giocatore(p->creatore, msg);  // il creatore toglie la richiesta dalla sua lista
 }
 
 /* Divide "<id> <nome>" (argomenti di ACCEPT e REJECT) e trova la richiesta.
@@ -319,7 +346,7 @@ static void cmd_leave(int i) {
 
 /* true per i comandi che esistono ma richiedono il LOGIN */
 static bool comando_dopo_login(const char *comando) {
-    const char *elenco[] = { "CREATE", "LIST", "JOIN", "ACCEPT", "REJECT", "MOVE", "REMATCH", "LEAVE" };
+    const char *elenco[] = { "CREATE", "LIST", "JOIN", "ACCEPT", "REJECT", "MOVE", "REMATCH", "LEAVE", "CANCEL_JOIN" };
     for (size_t k = 0; k < sizeof(elenco) / sizeof(elenco[0]); k++)
         if (strcmp(comando, elenco[k]) == 0) return true;
     return false;
@@ -370,6 +397,8 @@ bool esegui_comando(int indice, char *riga) {
         }
     } else if (strcmp(comando, "JOIN") == 0) {
         cmd_join(indice, argomenti);
+    } else if (strcmp(comando, "CANCEL_JOIN") == 0) {
+        cmd_cancel_join(indice, argomenti);
     } else if (strcmp(comando, "ACCEPT") == 0) {
         cmd_accept(indice, argomenti);
     } else if (strcmp(comando, "REJECT") == 0) {

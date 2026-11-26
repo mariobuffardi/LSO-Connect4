@@ -27,6 +27,7 @@ Da 1 a 16 caratteri: solo lettere, cifre e `_` (niente spazi né `:`), univoco t
 | `CREATE` | crea una nuova partita |
 | `LIST` | elenco delle partite |
 | `JOIN <id>` | richiesta di partecipare alla partita `<id>` |
+| `CANCEL_JOIN <id>` | ritira la propria richiesta per la partita `<id>` |
 | `ACCEPT <id> <nome>` / `REJECT <id> <nome>` | risposta del creatore alla richiesta di `<nome>` per la partita `<id>` (gli stessi valori di `JOIN_REQUEST`) |
 | `MOVE <colonna>` | mossa, colonna da 0 a 6 |
 | `REMATCH YES` / `REMATCH NO` | nuova partita a fine gioco |
@@ -40,7 +41,8 @@ Da 1 a 16 caratteri: solo lettere, cifre e `_` (niente spazi né `:`), univoco t
 | `GAMES <id:creatore:stato> ...` | mittente | risposta a `LIST` (solo `GAMES` se non ci sono partite) |
 | `NEW_GAME <id> <creatore>` | tutti, creatore compreso | nuova partita disponibile (così il creatore conosce l'ID) |
 | `JOIN_REQUEST <id> <nome>` | creatore | qualcuno chiede di entrare |
-| `JOIN_CANCELLED <id> <nome>` | creatore | una richiesta è stata ritirata (richiedente disconnesso o entrato in un'altra partita) |
+| `JOIN_SENT <id> <creatore>` | richiedente | dopo l'`OK` di `JOIN`: la richiesta è registrata |
+| `JOIN_CANCELLED <id> <nome>` | creatore (e il richiedente, se ha usato `CANCEL_JOIN`) | una richiesta è stata ritirata (`CANCEL_JOIN`, richiedente disconnesso o entrato in un'altra partita) |
 | `ACCEPTED <id>` / `REJECTED <id>` | richiedente | esito della richiesta |
 | `START <id> <colore> <avversario>` | i due giocatori | inizio partita: il tuo colore (`R` o `G`) e il nome dell'avversario |
 | `BOARD <42 caratteri>` | i due giocatori | griglia 6x7 riga per riga, dall'alto (`.` vuota, `R`/`G` pedine) |
@@ -70,6 +72,7 @@ Da 1 a 16 caratteri: solo lettere, cifre e `_` (niente spazi né `:`), univoco t
 - `REJECT <id> <nome>` toglie quella richiesta dalla lista e invia `REJECTED <id>` al richiedente.
 - Un giocatore può avere una sola richiesta in attesa alla volta.
 - Non si può fare `JOIN` a una partita creata da sé.
+- Dopo l'`OK` di `JOIN` il richiedente riceve `JOIN_SENT <id> <creatore>`. Con `CANCEL_JOIN <id>` può ritirare la richiesta (per esempio per chiederne un'altra): riceve `OK`, e sia lui sia il creatore ricevono `JOIN_CANCELLED <id> <nome>`. Se la richiesta non esiste più (già accettata o rifiutata): `ERR NO_SUCH_REQUEST`.
 - Se un richiedente si disconnette, o se nel frattempo entra in un'altra partita, la sua richiesta viene ritirata e il creatore riceve `JOIN_CANCELLED <id> <nome>`.
 
 ### Una sola partita attiva per giocatore
@@ -106,7 +109,7 @@ Formato: `ERR <CODICE>`, con testo libero facoltativo dopo il codice. Il client 
 | `ERR ALREADY_REQUESTED` | hai già una richiesta `JOIN` in attesa |
 | `ERR REQUESTS_FULL` | la lista di 20 richieste è piena |
 | `ERR NOT_CREATOR` | `ACCEPT` o `REJECT` da chi non è il creatore |
-| `ERR NO_SUCH_REQUEST` | nessuna richiesta da quel nome |
+| `ERR NO_SUCH_REQUEST` | nessuna richiesta da quel nome (`ACCEPT`/`REJECT`), oppure nessuna propria richiesta per quella partita (`CANCEL_JOIN`) |
 | `ERR NOT_PLAYING` | `MOVE` senza una partita in corso, oppure `LEAVE` senza una partita |
 | `ERR NOT_YOUR_TURN` | `MOVE` quando non tocca a te |
 | `ERR BAD_COLUMN` | colonna fuori da 0-6 |

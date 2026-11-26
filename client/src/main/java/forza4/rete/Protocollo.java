@@ -31,6 +31,11 @@ public final class Protocollo {
         return "JOIN " + idPartita;
     }
 
+    /** Ritira la propria richiesta per la partita con questo ID. */
+    public static String cancelJoin(int idPartita) {
+        return "CANCEL_JOIN " + idPartita;
+    }
+
     /** Il creatore accetta la richiesta di "nome" per la partita "idPartita". */
     public static String accept(int idPartita, String nome) {
         return "ACCEPT " + idPartita + " " + nome;
