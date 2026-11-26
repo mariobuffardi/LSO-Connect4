@@ -62,12 +62,11 @@ public final class LoginView {
         Label etichettaNome = new Label("Il tuo nome");
         etichettaNome.getStyleClass().add("login-etichetta");
 
-        campoNome.setPromptText("Es. ada");   // testo grigio mostrato quando il campo è vuoto
+        campoNome.setPromptText("Es. mario");   // testo grigio mostrato quando il campo è vuoto
         campoNome.getStyleClass().add("login-campo");
         campoNome.setMaxWidth(Double.MAX_VALUE);
         // Appena l'utente ricomincia a scrivere, l'errore sparisce
         campoNome.textProperty().addListener((oss, prima, dopo) -> mostraErrore(""));
-
         Label aiuto = new Label("1–16 caratteri: lettere, cifre e _");
         aiuto.getStyleClass().add("login-aiuto");
 

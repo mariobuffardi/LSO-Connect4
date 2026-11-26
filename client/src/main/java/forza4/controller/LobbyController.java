@@ -36,17 +36,16 @@ public class LobbyController {
     public LobbyController(Navigatore navigatore, Sessione sessione) {
         this.navigatore = navigatore;
         this.sessione = sessione;
-        this.view = new LobbyView(
-                sessione.getNomeGiocatore(),
-                modello.getPartite(),
-                modello.getRichieste(),
-                modello.miaRichiestaProperty(),
-                () -> sessione.invia(Protocollo.create()),   // pulsante "Crea partita"
-                () -> sessione.invia(Protocollo.list()),     // pulsante "Aggiorna"
-                this::unisciti,                              // pulsante "Unisciti"
-                this::accetta,                               // "Accetta" su una richiesta
-                this::rifiuta,                               // "Rifiuta" su una richiesta
-                this::annullaRichiesta);                     // "Annulla" sulla mia richiesta
+        // La view mostra i dati del modello e ci avvisa dei clic tramite LobbyView.Azioni
+        this.view = new LobbyView(sessione.getNomeGiocatore(), modello, new LobbyView.Azioni() {
+            @Override public void creaPartita()                { sessione.invia(Protocollo.create()); }
+            @Override public void aggiorna()                   { sessione.invia(Protocollo.list()); }
+            @Override public void unisciti(PartitaInfo p)      { LobbyController.this.unisciti(p); }
+            @Override public void accetta(Richiesta r)         { LobbyController.this.accetta(r); }
+            @Override public void rifiuta(Richiesta r)         { LobbyController.this.rifiuta(r); }
+            @Override public void annullaRichiesta()           { LobbyController.this.annullaRichiesta(); }
+        });
+        view.mostraInfo("Ciao " + sessione.getNomeGiocatore() + "! Crea una partita o unisciti a un avversario.");
 
         sessione.setGestoreMessaggi(this::gestisci);
         sessione.invia(Protocollo.list());   // primo elenco delle partite
