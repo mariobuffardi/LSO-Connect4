@@ -42,7 +42,7 @@ Da 1 a 16 caratteri: solo lettere, cifre e `_` (niente spazi né `:`), univoco t
 | `JOIN_REQUEST <id> <nome>` | creatore | qualcuno chiede di entrare |
 | `JOIN_CANCELLED <id> <nome>` | creatore | una richiesta è stata ritirata (richiedente disconnesso o entrato in un'altra partita) |
 | `ACCEPTED <id>` / `REJECTED <id>` | richiedente | esito della richiesta |
-| `START <id> <colore>` | i due giocatori | inizio partita (`R` o `G`) |
+| `START <id> <colore> <avversario>` | i due giocatori | inizio partita: il tuo colore (`R` o `G`) e il nome dell'avversario |
 | `BOARD <42 caratteri>` | i due giocatori | griglia 6x7 riga per riga, dall'alto (`.` vuota, `R`/`G` pedine) |
 | `TURN YOU` / `TURN OPP` | i due giocatori | di chi è il turno |
 | `OPPONENT_LEFT` | l'avversario | l'altro giocatore ha lasciato la partita |

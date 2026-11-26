@@ -15,7 +15,7 @@ import javafx.scene.Parent;
  *   TURN YOU / TURN OPP      -> di chi è il turno
  *   RESULT WIN / LOSE / DRAW -> fine della partita
  *   OPPONENT_LEFT            -> l'avversario ha lasciato (o non vuole la rivincita)
- *   START id colore          -> inizia la rivincita
+ *   START id colore avversario -> inizia la rivincita
  * Le regole (mossa valida, vittoria) le controlla il server: il client mostra soltanto.
  */
 public class PartitaController {

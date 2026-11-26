@@ -22,7 +22,7 @@ import javafx.scene.Parent;
  *   JOIN_REQUEST id nome     -> qualcuno chiede di entrare in una mia partita
  *   JOIN_CANCELLED id nome   -> la richiesta è stata ritirata
  *   ACCEPTED id / REJECTED id -> esito della mia richiesta
- *   START id colore          -> la partita inizia: si passa alla schermata di gioco
+ *   START id colore avversario -> la partita inizia: si passa alla schermata di gioco
  * La grafica è tutta in LobbyView, i dati in ModelloLobby.
  */
 public class LobbyController {
@@ -31,10 +31,6 @@ public class LobbyController {
     private final Sessione sessione;
     private final ModelloLobby modello = new ModelloLobby();
     private final LobbyView view;
-
-    /* Nome dell'avversario della prossima partita, da passare alla schermata di gioco:
-       se accetto io è il richiedente, se vengo accettato è il creatore. */
-    private String prossimoAvversario = "";
 
     public LobbyController(Navigatore navigatore, Sessione sessione) {
         this.navigatore = navigatore;
@@ -61,13 +57,11 @@ public class LobbyController {
 
     private void unisciti(PartitaInfo partita) {
         sessione.invia(Protocollo.join(partita.id()));
-        prossimoAvversario = partita.creatore();
         view.mostraInfo("Richiesta inviata per la partita #" + partita.id()
                 + ": aspetta che " + partita.creatore() + " risponda");
     }
 
     private void accetta(Richiesta richiesta) {
-        prossimoAvversario = richiesta.nome();
         sessione.invia(Protocollo.accept(richiesta.idPartita(), richiesta.nome()));
     }
 
@@ -106,9 +100,10 @@ public class LobbyController {
                 case "REJECTED" -> view.mostraErrore("La tua richiesta per la partita #" + m.arg(0) + " non è stata accettata");
                 case "START" -> {
                     // La partita inizia: si passa alla schermata di gioco.
+                    // Colore e avversario li dice il server: START <id> <colore> <avversario>
                     // I messaggi successivi (BOARD, TURN) arrivano già al nuovo controller.
                     char colore = m.arg(1).isEmpty() ? 'R' : m.arg(1).charAt(0);
-                    navigatore.mostraPartita(m.argInt(0), colore, prossimoAvversario);
+                    navigatore.mostraPartita(m.argInt(0), colore, m.arg(2));
                 }
                 case "ERR" -> view.mostraErrore(testoErrore(m));
                 default -> { }   // "OK" e gli altri messaggi: niente da fare
