@@ -194,3 +194,157 @@
 .esito-vittoria  { -fx-text-fill: #1f9d55; }
 .esito-sconfitta { -fx-text-fill: #d62839; }
 .esito-pareggio  { -fx-text-fill: #1d3a8a; }
+
+/* =====================================================================
+   Schermata di login (LoginView). Classi "login-" per non cambiare
+   l'aspetto delle altre schermate.
+   ===================================================================== */
+
+/* Sfondo chiaro con due macchie di colore sfumate */
+.login-sfondo {
+    -fx-background-color:
+        linear-gradient(to bottom right, #eef2fb, #e8ecf6),
+        radial-gradient(center 12% 15%, radius 40%, rgba(250, 214, 120, 0.30), rgba(250, 214, 120, 0)),
+        radial-gradient(center 88% 85%, radius 40%, rgba(240, 160, 185, 0.25), rgba(240, 160, 185, 0));
+    -fx-padding: 24;
+}
+.login-cerchio-giallo {
+    -fx-fill: rgba(250, 222, 150, 0.35);
+    -fx-stroke: rgba(255, 255, 255, 0.8);
+    -fx-stroke-width: 1.5;
+}
+.login-cerchio-viola {
+    -fx-fill: rgba(200, 195, 235, 0.45);
+    -fx-stroke: rgba(255, 255, 255, 0.8);
+    -fx-stroke-width: 1.5;
+}
+
+/* La scheda bianca al centro */
+.login-scheda {
+    -fx-background-color: white;
+    -fx-background-radius: 24;
+    -fx-border-color: #e3e7f0;
+    -fx-border-radius: 24;
+    -fx-padding: 28 44 32 44;
+    -fx-effect: dropshadow(gaussian, rgba(30, 45, 100, 0.12), 30, 0, 0, 8);
+}
+
+/* Logo: riquadro blu con le pedine */
+.login-logo {
+    -fx-background-color: #3248c8;
+    -fx-background-radius: 14;
+    -fx-effect: dropshadow(gaussian, rgba(50, 72, 200, 0.35), 14, 0, 0, 4);
+}
+.login-pedina {
+    -fx-stroke: rgba(0, 0, 0, 0.10);
+    -fx-stroke-width: 1;
+}
+.login-pedina.rossa  { -fx-fill: #e8414e; }
+.login-pedina.gialla { -fx-fill: #f8bf2c; }
+
+/* Testi */
+.login-titolo {
+    -fx-font-size: 34px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #141c33;
+}
+.login-titolo-numero {
+    -fx-text-fill: #3248c8;
+}
+.login-domanda {
+    -fx-font-size: 21px;
+    -fx-text-fill: #141c33;
+    -fx-padding: 8 0 0 0;
+}
+.login-sottotitolo {
+    -fx-font-size: 13px;
+    -fx-text-fill: #5b6478;
+}
+.login-etichetta {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1f2740;
+}
+.login-aiuto {
+    -fx-font-size: 11px;
+    -fx-text-fill: #6b7489;
+}
+.login-nota {
+    -fx-font-size: 10px;
+    -fx-text-fill: #8a92a6;
+}
+
+/* Campo del nome: normale, attivo (focus), errore, disattivato */
+.text-field.login-campo {
+    -fx-background-color: #f7f9fc;
+    -fx-background-radius: 10;
+    -fx-border-color: #cfd6e4;
+    -fx-border-radius: 10;
+    -fx-padding: 11 14;
+    -fx-font-size: 14px;
+}
+.text-field.login-campo:focused {
+    -fx-border-color: #3248c8;
+    -fx-background-color: white;
+}
+.text-field.login-campo.login-campo-errore {
+    -fx-border-color: #d33a4f;
+    -fx-background-color: #fff6f7;
+}
+.text-field.login-campo:disabled {
+    -fx-background-color: #e9ecf2;
+    -fx-opacity: 1;
+}
+
+/* Riquadro "Accesso in corso..." con la rotella */
+.login-riquadro-attesa {
+    -fx-background-color: #eaf0ff;
+    -fx-background-radius: 8;
+    -fx-padding: 9 12;
+}
+.login-riquadro-attesa .label {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #3248c8;
+}
+.login-rotella {
+    -fx-progress-color: #3248c8;
+}
+
+/* Riquadro rosso con l'errore */
+.login-riquadro-errore {
+    -fx-background-color: #fdecee;
+    -fx-background-radius: 8;
+    -fx-padding: 9 12;
+}
+.login-riquadro-errore .label {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #c0263b;
+}
+.login-pallino-errore {
+    -fx-fill: #d33a4f;
+}
+
+/* Pulsante "Entra": normale, mouse sopra, disattivato ("Attendi...") */
+.button.login-pulsante {
+    -fx-background-color: #3b52c4;
+    -fx-background-radius: 10;
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-padding: 12 0;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(59, 82, 196, 0.35), 14, 0, 0, 4);
+}
+.button.login-pulsante:hover {
+    -fx-background-color: #3045b0;
+}
+.button.login-pulsante:disabled {
+    -fx-background-color: #e6e9f0;
+    -fx-text-fill: #9aa3b5;
+    -fx-border-color: #d5dae4;
+    -fx-border-radius: 10;
+    -fx-effect: null;
+    -fx-opacity: 1;
+}
