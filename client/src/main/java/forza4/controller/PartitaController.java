@@ -29,7 +29,8 @@ public class PartitaController {
         this.navigatore = navigatore;
         this.sessione = sessione;
         this.modello = new ModelloPartita(id, colore, avversario);
-        this.view = new PartitaView(modello, this::mossa, this::rivincita, this::torna, this::abbandona);
+        this.view = new PartitaView(modello, sessione.getNomeGiocatore(),
+                this::mossa, this::rivincita, this::torna, this::abbandona);
 
         sessione.setGestoreMessaggi(this::gestisci);
         view.aggiorna(modello);

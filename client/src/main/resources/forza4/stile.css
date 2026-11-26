@@ -613,3 +613,205 @@
     -fx-padding: 5 12;
 }
 .button.lobby-pulsante-rifiuta:hover { -fx-background-color: #fdf0f2; }
+
+/* =====================================================================
+   Partita (PartitaView). Classi "partita-".
+   ===================================================================== */
+
+.partita-sfondo { -fx-background-color: #eef1f8; }
+
+/* Intestazione */
+.partita-intestazione {
+    -fx-background-color: white;
+    -fx-border-color: transparent transparent #e1e5ef transparent;
+    -fx-padding: 12 20;
+}
+.partita-sopratitolo {
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #6b7489;
+}
+.partita-titolo {
+    -fx-font-size: 21px;
+    -fx-text-fill: #141c33;
+}
+.partita-scheda-giocatore {
+    -fx-background-color: #f7f9fc;
+    -fx-background-radius: 10;
+    -fx-border-color: #e1e5ef;
+    -fx-border-radius: 10;
+    -fx-padding: 8 14 8 10;
+    -fx-min-width: 125;
+}
+.partita-scheda-mia {
+    -fx-background-color: #eef2fe;
+    -fx-border-color: #b9c5f2;
+}
+.partita-scheda-colore {
+    -fx-font-size: 8px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #6b7489;
+}
+.partita-scheda-nome {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #141c33;
+}
+.partita-scheda-tu {
+    -fx-font-size: 10px;
+    -fx-text-fill: #5b6478;
+}
+.partita-vs {
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #8a92a6;
+}
+
+/* Pedine (con un po' di volume) */
+.partita-pedina-rossa {
+    -fx-fill: radial-gradient(center 38% 32%, radius 75%, #f26a74, #d8323f);
+    -fx-stroke: #b8242f;
+    -fx-stroke-width: 1;
+}
+.partita-pedina-gialla {
+    -fx-fill: radial-gradient(center 38% 32%, radius 75%, #ffd45c, #f2b01e);
+    -fx-stroke: #d39a12;
+    -fx-stroke-width: 1;
+}
+.partita-pallino-spento { -fx-fill: #d5dae4; }
+.partita-fantasma {
+    -fx-opacity: 0.45;
+    -fx-stroke-width: 1.6;
+}
+
+/* Tavola */
+.partita-faccia {
+    -fx-fill: linear-gradient(to bottom, #3d5fe0, #2a45c4);
+    -fx-stroke: #2238a6;
+    -fx-stroke-width: 2;
+}
+.partita-fondo-buchi { -fx-fill: #e9eef8; }
+
+/* Banda del turno */
+.partita-turno {
+    -fx-background-color: #f5f6f9;
+    -fx-background-radius: 12;
+    -fx-border-color: #e1e5ef;
+    -fx-border-radius: 12;
+    -fx-padding: 9 16;
+}
+.partita-turno-mio {
+    -fx-background-color: #eef2fe;
+    -fx-border-color: #c9d3f6;
+}
+.partita-turno-sopra {
+    -fx-font-size: 8px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #5b6478;
+}
+.partita-turno-titolo {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1b2550;
+}
+.partita-turno-destra {
+    -fx-font-size: 10px;
+    -fx-text-fill: #5b6478;
+}
+.partita-aiuto {
+    -fx-font-size: 10px;
+    -fx-text-fill: #6b7489;
+}
+
+/* Piede */
+.partita-piede {
+    -fx-background-color: white;
+    -fx-border-color: #e1e5ef transparent transparent transparent;
+    -fx-padding: 9 20;
+}
+.partita-piede-testo {
+    -fx-font-size: 11px;
+    -fx-text-fill: #2b3247;
+}
+.partita-messaggio {
+    -fx-font-size: 11px;
+    -fx-text-fill: #3248c8;
+}
+.partita-messaggio-errore {
+    -fx-text-fill: #c0263b;
+    -fx-font-weight: bold;
+}
+
+/* Velo e pannelli (fine partita, conferma) */
+.partita-velo {
+    -fx-background-color: rgba(60, 70, 95, 0.40);
+}
+.partita-pannello {
+    -fx-background-color: white;
+    -fx-background-radius: 22;
+    -fx-padding: 24 28 26 28;
+    -fx-effect: dropshadow(gaussian, rgba(20, 30, 70, 0.25), 30, 0, 0, 10);
+}
+.partita-icona { -fx-background-radius: 28; }
+.partita-icona-vittoria  { -fx-background-color: #e3f5ea; }
+.partita-icona-sconfitta { -fx-background-color: #fde6e9; }
+.partita-icona-pareggio  { -fx-background-color: #eceef2; }
+.partita-icona-segno {
+    -fx-fill: transparent;
+    -fx-stroke-width: 2.6;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+.partita-icona-vittoria .partita-icona-segno  { -fx-stroke: #2f8f5b; }
+.partita-icona-sconfitta .partita-icona-segno { -fx-stroke: #d33a4f; }
+.partita-icona-pareggio .partita-icona-segno  { -fx-stroke: #4a5266; }
+.partita-fine-titolo {
+    -fx-font-size: 27px;
+}
+.partita-fine-vittoria  { -fx-text-fill: #237a4c; }
+.partita-fine-sconfitta { -fx-text-fill: #c0263b; }
+.partita-fine-pareggio  { -fx-text-fill: #4a5266; }
+.partita-conferma-titolo {
+    -fx-font-size: 21px;
+    -fx-text-fill: #141c33;
+}
+.partita-fine-testo {
+    -fx-font-size: 11px;
+    -fx-text-fill: #4a5266;
+}
+.partita-attesa {
+    -fx-background-color: #eef2fe;
+    -fx-background-radius: 8;
+    -fx-padding: 6 10;
+}
+.partita-attesa .label {
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #3248c8;
+}
+
+/* Pulsanti della partita */
+.button.partita-pulsante-contorno {
+    -fx-background-color: white;
+    -fx-border-color: #cfd6e4;
+    -fx-border-radius: 9;
+    -fx-background-radius: 9;
+    -fx-text-fill: #1b2550;
+    -fx-font-size: 13px;
+    -fx-padding: 9 18;
+}
+.button.partita-pulsante-contorno:hover { -fx-background-color: #f5f7fb; }
+.button.partita-pulsante-pericolo {
+    -fx-background-color: #d33a4f;
+    -fx-background-radius: 9;
+    -fx-text-fill: white;
+    -fx-font-size: 13px;
+    -fx-padding: 9 18;
+}
+.button.partita-pulsante-pericolo:hover { -fx-background-color: #b92f43; }
+.button.lobby-pulsante-principale:disabled {
+    -fx-background-color: #e6e9f0;
+    -fx-text-fill: #9aa3b5;
+    -fx-effect: null;
+    -fx-opacity: 1;
+}
