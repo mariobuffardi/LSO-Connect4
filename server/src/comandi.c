@@ -295,6 +295,16 @@ static void cmd_move(int i, const char *argomenti) {
     if (gioco_vittoria(p->griglia, riga, colonna)) {
         p->turno = NESSUNO;
         partita_invia_stato(p);          // BOARD (senza TURN: non tocca più a nessuno)
+
+        /* WIN_LINE: le 4 pedine vincenti, così il client le può evidenziare */
+        int fila[4][2];
+        if (gioco_fila_vincente(p->griglia, riga, colonna, fila)) {
+            char msg[64];
+            snprintf(msg, sizeof(msg), "WIN_LINE %d %d %d %d %d %d %d %d\n",
+                     fila[0][0], fila[0][1], fila[1][0], fila[1][1],
+                     fila[2][0], fila[2][1], fila[3][0], fila[3][1]);
+            invia_ai_giocatori(p, msg);
+        }
         partita_termina(p, i);           // RESULT WIN / LOSE, GAME_OVER agli altri
     } else if (gioco_griglia_piena(p->griglia)) {
         p->turno = NESSUNO;

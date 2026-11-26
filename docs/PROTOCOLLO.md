@@ -50,6 +50,7 @@ Da 1 a 16 caratteri: solo lettere, cifre e `_` (niente spazi né `:`), univoco t
 | `OPPONENT_LEFT` | l'avversario | l'altro giocatore ha lasciato la partita |
 | `GAME_BUSY <id>` | gli altri | partita in corso, non più disponibile |
 | `GAME_REMOVED <id>` | gli altri | partita tolta dall'elenco: cancellata mentre era in attesa, oppure chiusa dopo la fine (niente rivincita) |
+| `WIN_LINE <r> <c> <r> <c> <r> <c> <r> <c>` | i due giocatori | le 4 pedine vincenti (riga e colonna, da 0), prima di `RESULT`, solo se qualcuno ha fatto quattro |
 | `RESULT WIN` / `LOSE` / `DRAW` | i due giocatori | esito |
 | `GAME_OVER <id>` | gli altri | partita conclusa |
 
@@ -64,7 +65,7 @@ Da 1 a 16 caratteri: solo lettere, cifre e `_` (niente spazi né `:`), univoco t
 - Il creatore gioca con `R` e muove per primo; l'avversario gioca con `G`.
 - All'inizio (`START`) i due giocatori ricevono `START`, `BOARD` e `TURN`; gli altri client ricevono `GAME_BUSY <id>`.
 - Dopo una `MOVE` valida il server non invia `OK`: invia `BOARD` e `TURN` a entrambi i giocatori.
-- Se la mossa chiude la partita (quattro in fila in orizzontale, verticale o diagonale, oppure griglia piena), il server invia `BOARD` e poi `RESULT` ai due giocatori, e `GAME_OVER <id>` agli altri. La partita passa a `TERMINATA`.
+- Se la mossa chiude la partita (quattro in fila in orizzontale, verticale o diagonale, oppure griglia piena), il server invia `BOARD`, poi (se c'è un vincitore) `WIN_LINE` con le 4 pedine della fila, e infine `RESULT` ai due giocatori, e `GAME_OVER <id>` agli altri. La partita passa a `TERMINATA`.
 
 ### Richieste di JOIN
 - Ogni partita `IN_ATTESA` ha una lista di richieste, di massimo 20.

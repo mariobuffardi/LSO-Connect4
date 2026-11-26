@@ -815,3 +815,16 @@
     -fx-effect: null;
     -fx-opacity: 1;
 }
+
+/* Fila vincente: anelli attorno alle 4 pedine */
+.partita-anello-bianco {
+    -fx-fill: transparent;
+    -fx-stroke: white;
+    -fx-stroke-width: 3;
+}
+.partita-anello-oro {
+    -fx-fill: transparent;
+    -fx-stroke: #e9b949;
+    -fx-stroke-width: 2.5;
+    -fx-effect: dropshadow(gaussian, rgba(233, 185, 73, 0.75), 8, 0.3, 0, 0);
+}

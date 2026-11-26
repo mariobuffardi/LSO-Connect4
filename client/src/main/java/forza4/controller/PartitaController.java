@@ -13,6 +13,7 @@ import javafx.scene.Parent;
  * con i messaggi del server:
  *   BOARD <42 caratteri>     -> nuova griglia
  *   TURN YOU / TURN OPP      -> di chi è il turno
+ *   WIN_LINE r c r c r c r c -> le 4 pedine vincenti (da evidenziare)
  *   RESULT WIN / LOSE / DRAW -> fine della partita
  *   OPPONENT_LEFT            -> l'avversario ha lasciato (o non vuole la rivincita)
  *   START id colore avversario -> inizia la rivincita
@@ -105,6 +106,19 @@ public class PartitaController {
                     view.mostraInfo(nomeAvversario() + " ha abbandonato la partita");
                 }
                 modello.setAvversarioUscito();
+            }
+            case "WIN_LINE" -> {
+                // 8 numeri: riga e colonna di ognuna delle 4 pedine vincenti
+                try {
+                    int[][] fila = new int[4][2];
+                    for (int k = 0; k < 4; k++) {
+                        fila[k][0] = m.argInt(2 * k);
+                        fila[k][1] = m.argInt(2 * k + 1);
+                    }
+                    modello.setFilaVincente(fila);
+                } catch (NumberFormatException e) {
+                    // messaggio malformato: niente evidenziazione, l'esito arriva comunque
+                }
             }
             case "START" -> {
                 // Rivincita accettata da tutti e due: si ricomincia con la griglia vuota

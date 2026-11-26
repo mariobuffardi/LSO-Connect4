@@ -58,6 +58,35 @@ bool gioco_vittoria(const Griglia g, int riga, int colonna) {
     return false;
 }
 
+bool gioco_fila_vincente(const Griglia g, int riga, int colonna, int fila[4][2]) {
+    if (g[riga][colonna] == VUOTA) return false;
+    const int direzioni[4][2] = { {0, 1}, {1, 0}, {1, 1}, {1, -1} };
+
+    for (int d = 0; d < 4; d++) {
+        int pr = direzioni[d][0], pc = direzioni[d][1];
+        int indietro = conta_in_direzione(g, riga, colonna, -pr, -pc);
+        int avanti   = conta_in_direzione(g, riga, colonna,  pr,  pc);
+        int lunghezza = indietro + 1 + avanti;
+        if (lunghezza < 4) continue;
+
+        /* La fila va dalla casella "indietro" a quella "avanti". La pedina appena
+           messa è in posizione "indietro" (contando da 0). Scelgo 4 caselle
+           consecutive che la contengono: parto al massimo 3 posti prima di lei,
+           senza uscire dalla fila. */
+        int inizio = indietro - 3;
+        if (inizio < 0) inizio = 0;
+        if (inizio > lunghezza - 4) inizio = lunghezza - 4;
+
+        int r0 = riga - indietro * pr, c0 = colonna - indietro * pc;   // prima casella della fila
+        for (int k = 0; k < 4; k++) {
+            fila[k][0] = r0 + (inizio + k) * pr;
+            fila[k][1] = c0 + (inizio + k) * pc;
+        }
+        return true;
+    }
+    return false;
+}
+
 bool gioco_griglia_piena(const Griglia g) {
     /* Basta guardare la riga in alto: se una colonna ha spazio, la sua cima è vuota */
     for (int c = 0; c < COLONNE; c++)

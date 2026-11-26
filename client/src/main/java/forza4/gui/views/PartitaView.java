@@ -3,13 +3,18 @@ package forza4.gui.views;
 import forza4.model.ModelloPartita;
 import forza4.rete.Protocollo;
 import java.util.function.IntConsumer;
+import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
+import javafx.animation.ParallelTransition;
+import javafx.animation.PauseTransition;
+import javafx.animation.ScaleTransition;
 import javafx.animation.SequentialTransition;
 import javafx.animation.TranslateTransition;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Cursor;
 import javafx.scene.Node;
+import javafx.scene.Group;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -70,6 +75,9 @@ public final class PartitaView {
 
     // ---- Tavola ----
     private final Pane strato = new Pane();                       // dove stanno le pedine
+    private final Pane sopra = new Pane();     // sopra la faccia blu: la fila vincente evidenziata
+    private boolean filaMostrata = false;      // l'animazione della fila è già partita
+    private boolean filaInCorso = false;       // l'animazione della fila sta andando
     private final Circle[][] pedine = new Circle[Protocollo.RIGHE][Protocollo.COLONNE];
     private final char[][] mostrate = new char[Protocollo.RIGHE][Protocollo.COLONNE];
     private final Circle fantasma = new Circle(RAGGIO);
@@ -134,6 +142,8 @@ public final class PartitaView {
         pannelloConferma = pannelloConferma(allAbbandono);
         velo.getChildren().addAll(pannelloFine, pannelloConferma);
         velo.getStyleClass().add("partita-velo");
+        mostra(pannelloFine, false);
+        mostra(pannelloConferma, false);
         mostra(velo, false);
 
         centro = new StackPane(gioco, velo);
@@ -230,6 +240,21 @@ public final class PartitaView {
             if (pannelloFine.isVisible()) {
                 chiudiVelo();   // rivincita accettata: si ricomincia
             }
+            sopra.getChildren().clear();   // via l'evidenziazione della partita precedente
+            filaMostrata = false;
+            return;
+        }
+        // Prima dell'esito: se qualcuno ha fatto quattro, l'animazione della fila
+        if (filaInCorso) {
+            return;   // l'esito arriva quando l'animazione finisce
+        }
+        if (m.getFilaVincente() != null && !filaMostrata) {
+            filaMostrata = true;
+            filaInCorso = true;
+            animaFila(m.getFilaVincente(), () -> {
+                filaInCorso = false;
+                aggiornaFine(ultimo);
+            });
             return;
         }
         String icona;
@@ -313,7 +338,8 @@ public final class PartitaView {
         fantasma.setVisible(false);
         fantasma.setMouseTransparent(true);
 
-        Pane area = new Pane(fondo, strato, faccia, fantasma);
+        sopra.setMouseTransparent(true);
+        Pane area = new Pane(fondo, strato, faccia, sopra, fantasma);
         area.setPrefSize(LARGHEZZA, FANTASMA + ALTEZZA_TAVOLA);
         area.setMinSize(LARGHEZZA, FANTASMA + ALTEZZA_TAVOLA);
         area.setMaxSize(LARGHEZZA, FANTASMA + ALTEZZA_TAVOLA);
@@ -401,6 +427,77 @@ public final class PartitaView {
         });
         pedina.setTranslateY(partenza);   // subito in alto, prima del primo fotogramma
         tutto.play();
+    }
+
+    /**
+     * Evidenzia le 4 pedine vincenti:
+     *   1. una alla volta "saltano" verso lo schermo (si ingrandiscono) e tornano normali;
+     *   2. una alla volta vengono contornate da un anello bianco e oro.
+     * Le pedine vere stanno dietro la faccia blu: per farle uscire dai buchi
+     * ne metto una copia nello strato "sopra", davanti alla faccia.
+     * Alla fine (e dopo una breve pausa) chiama allaFine: lì compare l'esito.
+     */
+    private void animaFila(int[][] fila, Runnable allaFine) {
+        final double ritardo = 170;     // ms tra una pedina e la successiva
+        final double salto = 360;       // durata del salto di una pedina (andata e ritorno)
+        ParallelTransition tutto = new ParallelTransition();
+
+        // 1. Salti, uno dopo l'altro
+        for (int k = 0; k < 4; k++) {
+            int r = fila[k][0], c = fila[k][1];
+            if (r < 0 || r >= Protocollo.RIGHE || c < 0 || c >= Protocollo.COLONNE) {
+                continue;
+            }
+            Circle copia = new Circle(centroX(c), centroY(r), RAGGIO);
+            copia.getStyleClass().add(classePedina(mostrate[r][c]));
+            copia.setEffect(new DropShadow(10, 0, 4, Color.rgb(10, 20, 60, 0.35)));
+            sopra.getChildren().add(copia);
+
+            ScaleTransition avanti = new ScaleTransition(Duration.millis(salto * 0.45), copia);
+            avanti.setToX(1.3);
+            avanti.setToY(1.3);
+            avanti.setInterpolator(Interpolator.EASE_OUT);
+            ScaleTransition indietro = new ScaleTransition(Duration.millis(salto * 0.55), copia);
+            indietro.setToX(1.0);
+            indietro.setToY(1.0);
+            indietro.setInterpolator(Interpolator.EASE_IN);
+            SequentialTransition rimbalzo = new SequentialTransition(avanti, indietro);
+            rimbalzo.setDelay(Duration.millis(k * ritardo));
+            tutto.getChildren().add(rimbalzo);
+        }
+
+        // 2. Anelli, uno dopo l'altro, quando i salti sono finiti
+        double inizioAnelli = 3 * ritardo + salto + 80;
+        for (int k = 0; k < 4; k++) {
+            int r = fila[k][0], c = fila[k][1];
+            if (r < 0 || r >= Protocollo.RIGHE || c < 0 || c >= Protocollo.COLONNE) {
+                continue;
+            }
+            Circle bianco = new Circle(centroX(c), centroY(r), RAGGIO + 1.5);
+            bianco.getStyleClass().add("partita-anello-bianco");
+            Circle oro = new Circle(centroX(c), centroY(r), RAGGIO + 4);
+            oro.getStyleClass().add("partita-anello-oro");
+            Group anello = new Group(oro, bianco);
+            anello.setOpacity(0);
+            sopra.getChildren().add(anello);
+
+            FadeTransition compare = new FadeTransition(Duration.millis(200), anello);
+            compare.setToValue(1);
+            ScaleTransition stringe = new ScaleTransition(Duration.millis(220), anello);
+            stringe.setFromX(1.5);
+            stringe.setFromY(1.5);
+            stringe.setToX(1.0);
+            stringe.setToY(1.0);
+            stringe.setInterpolator(Interpolator.EASE_OUT);
+            ParallelTransition entra = new ParallelTransition(compare, stringe);
+            entra.setDelay(Duration.millis(inizioAnelli + k * ritardo));
+            tutto.getChildren().add(entra);
+        }
+
+        // 3. Una piccola pausa per guardare la fila, poi l'esito
+        SequentialTransition sequenza = new SequentialTransition(tutto, new PauseTransition(Duration.millis(550)));
+        sequenza.setOnFinished(e -> allaFine.run());
+        sequenza.play();
     }
 
     private static TranslateTransition salto(Node nodo, double y, double millis) {
