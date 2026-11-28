@@ -305,9 +305,21 @@ static void cmd_rematch(int i, const char *argomenti) {
     }
 }
 
+/* LEAVE: il giocatore lascia la sua partita restando collegato.
+   Durante una partita IN_CORSO l'avversario vince a tavolino;
+   a partita TERMINATA vale come REMATCH NO (vedi PROTOCOLLO.md). */
+static void cmd_leave(int i) {
+    if (giocatori[i].partita_id == 0) {
+        invia_a_giocatore(i, "ERR NOT_PLAYING\n");
+        return;
+    }
+    invia_a_giocatore(i, "OK\n");
+    partita_abbandona(i);   // OPPONENT_LEFT (e RESULT WIN) all'altro, la partita si chiude
+}
+
 /* true per i comandi che esistono ma richiedono il LOGIN */
 static bool comando_dopo_login(const char *comando) {
-    const char *elenco[] = { "CREATE", "LIST", "JOIN", "ACCEPT", "REJECT", "MOVE", "REMATCH" };
+    const char *elenco[] = { "CREATE", "LIST", "JOIN", "ACCEPT", "REJECT", "MOVE", "REMATCH", "LEAVE" };
     for (size_t k = 0; k < sizeof(elenco) / sizeof(elenco[0]); k++)
         if (strcmp(comando, elenco[k]) == 0) return true;
     return false;
@@ -366,6 +378,12 @@ bool esegui_comando(int indice, char *riga) {
         cmd_move(indice, argomenti);
     } else if (strcmp(comando, "REMATCH") == 0) {
         cmd_rematch(indice, argomenti);
+    } else if (strcmp(comando, "LEAVE") == 0) {
+        if (argomenti[0] != '\0') {
+            invia_a_giocatore(indice, "ERR BAD_ARGS il comando non vuole argomenti\n");
+        } else {
+            cmd_leave(indice);
+        }
     }
 
     pthread_mutex_unlock(&mutex_stato);
