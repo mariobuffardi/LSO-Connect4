@@ -1,6 +1,8 @@
 package forza4.model;
 
 import java.util.List;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
@@ -19,6 +21,12 @@ public class ModelloLobby {
     private final ObservableList<PartitaInfo> partite = FXCollections.observableArrayList();
     private final ObservableList<Richiesta> richieste = FXCollections.observableArrayList();
 
+    /* La mia richiesta di JOIN in attesa (una sola alla volta): la partita e il suo
+       creatore, oppure null. La imposta JOIN_SENT, la toglie il server
+       (JOIN_CANCELLED, REJECTED, ACCEPTED, GAME_REMOVED). È una property:
+       la LobbyView la osserva e si aggiorna da sola. */
+    private final ObjectProperty<PartitaInfo> miaRichiesta = new SimpleObjectProperty<>(null);
+
     /** L'elenco delle partite da mostrare (la view lo osserva). */
     public ObservableList<PartitaInfo> getPartite() {
         return partite;
@@ -27,6 +35,28 @@ public class ModelloLobby {
     /** Le richieste di JOIN per le mie partite (la view le osserva). */
     public ObservableList<Richiesta> getRichieste() {
         return richieste;
+    }
+
+    public ObjectProperty<PartitaInfo> miaRichiestaProperty() {
+        return miaRichiesta;
+    }
+
+    public PartitaInfo getMiaRichiesta() {
+        return miaRichiesta.get();
+    }
+
+    public void setMiaRichiesta(PartitaInfo partita) {
+        miaRichiesta.set(partita);
+    }
+
+    /** Toglie la mia richiesta se era per la partita "id". Restituisce true se c'era. */
+    public boolean togliMiaRichiesta(int id) {
+        PartitaInfo r = miaRichiesta.get();
+        if (r != null && r.id() == id) {
+            miaRichiesta.set(null);
+            return true;
+        }
+        return false;
     }
 
     /** Sostituisce tutto l'elenco (risposta a LIST). */

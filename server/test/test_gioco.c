@@ -74,6 +74,45 @@ int main(void) {
         verifica(!gioco_vittoria(g, r, 3), "R R G R: nessuna vittoria");
     }
 
+    /* --- Le 4 pedine della fila vincente --- */
+    {   // orizzontale sul fondo, ultima pedina in colonna 3
+        gioco_svuota(g);
+        int c[] = {0, 1, 2, 3};
+        int r = metti(g, "RRRR", c, 4);
+        int f[4][2];
+        int ok = gioco_fila_vincente(g, r, 3, f);
+        verifica(ok && f[0][0] == RIGHE - 1 && f[0][1] == 0 && f[3][1] == 3,
+                 "fila vincente orizzontale: colonne 0-3 sul fondo");
+    }
+    {   // cinque in fila (colonne 0-4), ultima pedina in mezzo (colonna 2):
+        // la fila scelta deve contenere la colonna 2
+        gioco_svuota(g);
+        int c[] = {0, 1, 3, 4, 2};
+        int r = metti(g, "RRRRR", c, 5);
+        int f[4][2];
+        int ok = gioco_fila_vincente(g, r, 2, f);
+        int contiene = 0;
+        for (int k = 0; k < 4; k++) if (f[k][1] == 2) contiene = 1;
+        verifica(ok && contiene && f[3][1] - f[0][1] == 3, "fila di 5: 4 caselle che contengono l'ultima mossa");
+    }
+    {   // diagonale "/" dell'esempio precedente
+        gioco_svuota(g);
+        int c[] = {1, 2, 2, 3, 3, 3, 0, 1, 2, 3};
+        int r = metti(g, "GGGGGGRRRR", c, 10);
+        int f[4][2];
+        int ok = gioco_fila_vincente(g, r, 3, f);
+        int tutte_r = 1;
+        for (int k = 0; k < 4; k++) if (g[f[k][0]][f[k][1]] != 'R') tutte_r = 0;
+        verifica(ok && tutte_r, "fila vincente diagonale: 4 pedine R");
+    }
+    {   // nessuna vittoria
+        gioco_svuota(g);
+        int c[] = {0, 1, 2};
+        int r = metti(g, "RRR", c, 3);
+        int f[4][2];
+        verifica(!gioco_fila_vincente(g, r, 2, f), "tre in fila: nessuna fila vincente");
+    }
+
     /* --- Pareggio: griglia piena senza quattro in fila --- */
     {
         const char *righe[RIGHE] = {   // dall'alto

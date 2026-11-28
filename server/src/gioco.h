@@ -33,6 +33,12 @@ int gioco_cadi(Griglia g, int colonna, char pedina);
    Basta controllare l'ultima pedina messa: una nuova fila può nascere solo da lì. */
 bool gioco_vittoria(const Griglia g, int riga, int colonna);
 
+/* Le 4 caselle della fila vincente che passa per (riga, colonna):
+   le scrive in fila[k][0] (riga) e fila[k][1] (colonna), in ordine lungo la fila.
+   Se la fila è più lunga di 4, sceglie 4 caselle che comprendono (riga, colonna).
+   Restituisce false se in (riga, colonna) non c'è una vittoria. */
+bool gioco_fila_vincente(const Griglia g, int riga, int colonna, int fila[4][2]);
+
 /* true se non c'è più nessuna casella vuota (pareggio, se nessuno ha vinto). */
 bool gioco_griglia_piena(const Griglia g);
 

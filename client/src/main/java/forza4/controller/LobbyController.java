@@ -19,10 +19,11 @@ import javafx.scene.Parent;
  *   GAME_REMOVED id          -> una partita in meno
  *   GAME_BUSY id             -> la partita è in corso
  *   GAME_OVER id             -> la partita è terminata
+ *   JOIN_SENT id creatore    -> la mia richiesta è registrata
  *   JOIN_REQUEST id nome     -> qualcuno chiede di entrare in una mia partita
- *   JOIN_CANCELLED id nome   -> la richiesta è stata ritirata
+ *   JOIN_CANCELLED id nome   -> una richiesta è stata ritirata (anche la mia, se nome sono io)
  *   ACCEPTED id / REJECTED id -> esito della mia richiesta
- *   START id colore          -> la partita inizia: si passa alla schermata di gioco
+ *   START id colore avversario -> la partita inizia: si passa alla schermata di gioco
  * La grafica è tutta in LobbyView, i dati in ModelloLobby.
  */
 public class LobbyController {
@@ -32,22 +33,19 @@ public class LobbyController {
     private final ModelloLobby modello = new ModelloLobby();
     private final LobbyView view;
 
-    /* Nome dell'avversario della prossima partita, da passare alla schermata di gioco:
-       se accetto io è il richiedente, se vengo accettato è il creatore. */
-    private String prossimoAvversario = "";
-
     public LobbyController(Navigatore navigatore, Sessione sessione) {
         this.navigatore = navigatore;
         this.sessione = sessione;
-        this.view = new LobbyView(
-                sessione.getNomeGiocatore(),
-                modello.getPartite(),
-                modello.getRichieste(),
-                () -> sessione.invia(Protocollo.create()),   // pulsante "Crea partita"
-                () -> sessione.invia(Protocollo.list()),     // pulsante "Aggiorna"
-                this::unisciti,                              // pulsante "Unisciti"
-                this::accetta,                               // "Accetta" su una richiesta
-                this::rifiuta);                              // "Rifiuta" su una richiesta
+        // La view mostra i dati del modello e ci avvisa dei clic tramite LobbyView.Azioni
+        this.view = new LobbyView(sessione.getNomeGiocatore(), modello, new LobbyView.Azioni() {
+            @Override public void creaPartita()                { sessione.invia(Protocollo.create()); }
+            @Override public void aggiorna()                   { sessione.invia(Protocollo.list()); }
+            @Override public void unisciti(PartitaInfo p)      { LobbyController.this.unisciti(p); }
+            @Override public void accetta(Richiesta r)         { LobbyController.this.accetta(r); }
+            @Override public void rifiuta(Richiesta r)         { LobbyController.this.rifiuta(r); }
+            @Override public void annullaRichiesta()           { LobbyController.this.annullaRichiesta(); }
+        });
+        view.mostraInfo("Ciao " + sessione.getNomeGiocatore() + "! Crea una partita o unisciti a un avversario.");
 
         sessione.setGestoreMessaggi(this::gestisci);
         sessione.invia(Protocollo.list());   // primo elenco delle partite
@@ -60,14 +58,20 @@ public class LobbyController {
     // ---------------- Azioni dell'utente ----------------
 
     private void unisciti(PartitaInfo partita) {
+        // La richiesta compare solo quando il server la conferma (JOIN_SENT)
         sessione.invia(Protocollo.join(partita.id()));
-        prossimoAvversario = partita.creatore();
-        view.mostraInfo("Richiesta inviata per la partita #" + partita.id()
-                + ": aspetta che " + partita.creatore() + " risponda");
+    }
+
+    /** Pulsante "Annulla" sulla mia richiesta in attesa. */
+    private void annullaRichiesta() {
+        PartitaInfo richiesta = modello.getMiaRichiesta();
+        if (richiesta != null) {
+            // La richiesta sparisce quando il server conferma (JOIN_CANCELLED)
+            sessione.invia(Protocollo.cancelJoin(richiesta.id()));
+        }
     }
 
     private void accetta(Richiesta richiesta) {
-        prossimoAvversario = richiesta.nome();
         sessione.invia(Protocollo.accept(richiesta.idPartita(), richiesta.nome()));
     }
 
@@ -91,7 +95,16 @@ public class LobbyController {
                         view.mostraInfo("Hai creato la partita #" + id + ": in attesa di un avversario");
                     }
                 }
-                case "GAME_REMOVED" -> modello.rimuovi(m.argInt(0));
+                case "GAME_REMOVED" -> {
+                    modello.rimuovi(m.argInt(0));
+                    modello.togliMiaRichiesta(m.argInt(0));   // la partita che avevo chiesto non c'è più
+                }
+                case "JOIN_SENT" -> {
+                    int id = m.argInt(0);
+                    modello.setMiaRichiesta(new PartitaInfo(id, m.arg(1), "IN_ATTESA"));
+                    view.mostraInfo("Richiesta inviata per la partita #" + id
+                            + ": aspetta che " + m.arg(1) + " risponda");
+                }
                 case "GAME_BUSY" -> modello.cambiaStato(m.argInt(0), "IN_CORSO");
                 case "GAME_OVER" -> modello.cambiaStato(m.argInt(0), "TERMINATA");
                 case "JOIN_REQUEST" -> {
@@ -99,16 +112,30 @@ public class LobbyController {
                     view.mostraInfo(m.arg(1) + " vuole giocare la partita #" + m.arg(0));
                 }
                 case "JOIN_CANCELLED" -> {
-                    modello.rimuoviRichiesta(m.argInt(0), m.arg(1));
-                    view.mostraInfo(m.arg(1) + " ha ritirato la richiesta per la partita #" + m.arg(0));
+                    if (m.arg(1).equals(sessione.getNomeGiocatore())) {
+                        // Conferma del mio CANCEL_JOIN
+                        modello.togliMiaRichiesta(m.argInt(0));
+                        view.mostraInfo("Hai annullato la richiesta per la partita #" + m.arg(0));
+                    } else {
+                        // Qualcuno ha ritirato la richiesta per una mia partita
+                        modello.rimuoviRichiesta(m.argInt(0), m.arg(1));
+                        view.mostraInfo(m.arg(1) + " ha ritirato la richiesta per la partita #" + m.arg(0));
+                    }
                 }
-                case "ACCEPTED" -> view.mostraInfo("Richiesta accettata: la partita sta per iniziare");
-                case "REJECTED" -> view.mostraErrore("La tua richiesta per la partita #" + m.arg(0) + " non è stata accettata");
+                case "ACCEPTED" -> {
+                    modello.togliMiaRichiesta(m.argInt(0));
+                    view.mostraInfo("Richiesta accettata: la partita sta per iniziare");
+                }
+                case "REJECTED" -> {
+                    modello.togliMiaRichiesta(m.argInt(0));
+                    view.mostraErrore("La tua richiesta per la partita #" + m.arg(0) + " non è stata accettata");
+                }
                 case "START" -> {
                     // La partita inizia: si passa alla schermata di gioco.
+                    // Colore e avversario li dice il server: START <id> <colore> <avversario>
                     // I messaggi successivi (BOARD, TURN) arrivano già al nuovo controller.
                     char colore = m.arg(1).isEmpty() ? 'R' : m.arg(1).charAt(0);
-                    navigatore.mostraPartita(m.argInt(0), colore, prossimoAvversario);
+                    navigatore.mostraPartita(m.argInt(0), colore, m.arg(2));
                 }
                 case "ERR" -> view.mostraErrore(testoErrore(m));
                 default -> { }   // "OK" e gli altri messaggi: niente da fare

@@ -13,9 +13,10 @@ import javafx.scene.Parent;
  * con i messaggi del server:
  *   BOARD <42 caratteri>     -> nuova griglia
  *   TURN YOU / TURN OPP      -> di chi è il turno
+ *   WIN_LINE r c r c r c r c -> le 4 pedine vincenti (da evidenziare)
  *   RESULT WIN / LOSE / DRAW -> fine della partita
  *   OPPONENT_LEFT            -> l'avversario ha lasciato (o non vuole la rivincita)
- *   START id colore          -> inizia la rivincita
+ *   START id colore avversario -> inizia la rivincita
  * Le regole (mossa valida, vittoria) le controlla il server: il client mostra soltanto.
  */
 public class PartitaController {
@@ -29,7 +30,8 @@ public class PartitaController {
         this.navigatore = navigatore;
         this.sessione = sessione;
         this.modello = new ModelloPartita(id, colore, avversario);
-        this.view = new PartitaView(modello, this::mossa, this::rivincita, this::torna, this::abbandona);
+        this.view = new PartitaView(modello, sessione.getNomeGiocatore(),
+                this::mossa, this::rivincita, this::torna, this::abbandona);
 
         sessione.setGestoreMessaggi(this::gestisci);
         view.aggiorna(modello);
@@ -104,6 +106,19 @@ public class PartitaController {
                     view.mostraInfo(nomeAvversario() + " ha abbandonato la partita");
                 }
                 modello.setAvversarioUscito();
+            }
+            case "WIN_LINE" -> {
+                // 8 numeri: riga e colonna di ognuna delle 4 pedine vincenti
+                try {
+                    int[][] fila = new int[4][2];
+                    for (int k = 0; k < 4; k++) {
+                        fila[k][0] = m.argInt(2 * k);
+                        fila[k][1] = m.argInt(2 * k + 1);
+                    }
+                    modello.setFilaVincente(fila);
+                } catch (NumberFormatException e) {
+                    // messaggio malformato: niente evidenziazione, l'esito arriva comunque
+                }
             }
             case "START" -> {
                 // Rivincita accettata da tutti e due: si ricomincia con la griglia vuota

@@ -17,7 +17,7 @@ import javafx.scene.Parent;
 public class LoginController {
 
     private static final String TESTO_NOME_NON_VALIDO =
-            "Nome non valido: 1-16 caratteri, solo lettere, cifre e _";
+            "Nome non valido: rispetta le regole sopra";   // le regole sono scritte sotto il campo
 
     private final Navigatore navigatore;
     private final Sessione sessione;

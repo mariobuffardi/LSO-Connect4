@@ -194,3 +194,637 @@
 .esito-vittoria  { -fx-text-fill: #1f9d55; }
 .esito-sconfitta { -fx-text-fill: #d62839; }
 .esito-pareggio  { -fx-text-fill: #1d3a8a; }
+
+/* =====================================================================
+   Schermata di login (LoginView). Classi "login-" per non cambiare
+   l'aspetto delle altre schermate.
+   ===================================================================== */
+
+/* Sfondo chiaro con due macchie di colore sfumate */
+.login-sfondo {
+    -fx-background-color:
+        linear-gradient(to bottom right, #eef2fb, #e8ecf6),
+        radial-gradient(center 12% 15%, radius 40%, rgba(250, 214, 120, 0.30), rgba(250, 214, 120, 0)),
+        radial-gradient(center 88% 85%, radius 40%, rgba(240, 160, 185, 0.25), rgba(240, 160, 185, 0));
+    -fx-padding: 24;
+}
+.login-cerchio-giallo {
+    -fx-fill: rgba(250, 222, 150, 0.35);
+    -fx-stroke: rgba(255, 255, 255, 0.8);
+    -fx-stroke-width: 1.5;
+}
+.login-cerchio-viola {
+    -fx-fill: rgba(200, 195, 235, 0.45);
+    -fx-stroke: rgba(255, 255, 255, 0.8);
+    -fx-stroke-width: 1.5;
+}
+
+/* La scheda bianca al centro */
+.login-scheda {
+    -fx-background-color: white;
+    -fx-background-radius: 24;
+    -fx-border-color: #e3e7f0;
+    -fx-border-radius: 24;
+    -fx-padding: 28 44 32 44;
+    -fx-effect: dropshadow(gaussian, rgba(30, 45, 100, 0.12), 30, 0, 0, 8);
+}
+
+/* Logo: riquadro blu con le pedine */
+.login-logo {
+    -fx-background-color: #3248c8;
+    -fx-background-radius: 14;
+    -fx-effect: dropshadow(gaussian, rgba(50, 72, 200, 0.35), 14, 0, 0, 4);
+}
+.login-pedina {
+    -fx-stroke: rgba(0, 0, 0, 0.10);
+    -fx-stroke-width: 1;
+}
+.login-pedina.rossa  { -fx-fill: #e8414e; }
+.login-pedina.gialla { -fx-fill: #f8bf2c; }
+
+/* Testi */
+.login-titolo {
+    -fx-font-size: 34px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #141c33;
+}
+.login-titolo-numero {
+    -fx-text-fill: #3248c8;
+}
+.login-domanda {
+    -fx-font-size: 21px;
+    -fx-text-fill: #141c33;
+    -fx-padding: 8 0 0 0;
+}
+.login-sottotitolo {
+    -fx-font-size: 13px;
+    -fx-text-fill: #5b6478;
+}
+.login-etichetta {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1f2740;
+}
+.login-aiuto {
+    -fx-font-size: 11px;
+    -fx-text-fill: #6b7489;
+}
+.login-nota {
+    -fx-font-size: 10px;
+    -fx-text-fill: #8a92a6;
+}
+
+/* Campo del nome: normale, attivo (focus), errore, disattivato */
+.text-field.login-campo {
+    -fx-background-color: #f7f9fc;
+    -fx-background-radius: 10;
+    -fx-border-color: #cfd6e4;
+    -fx-border-radius: 10;
+    -fx-padding: 11 14;
+    -fx-font-size: 14px;
+}
+.text-field.login-campo:focused {
+    -fx-border-color: #3248c8;
+    -fx-background-color: white;
+}
+.text-field.login-campo.login-campo-errore {
+    -fx-border-color: #d33a4f;
+    -fx-background-color: #fff6f7;
+}
+.text-field.login-campo:disabled {
+    -fx-background-color: #e9ecf2;
+    -fx-opacity: 1;
+}
+
+/* Riquadro "Accesso in corso..." con la rotella */
+.login-riquadro-attesa {
+    -fx-background-color: #eaf0ff;
+    -fx-background-radius: 8;
+    -fx-padding: 9 12;
+}
+.login-riquadro-attesa .label {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #3248c8;
+}
+.login-rotella {
+    -fx-progress-color: #3248c8;
+}
+
+/* Riquadro rosso con l'errore */
+.login-riquadro-errore {
+    -fx-background-color: #fdecee;
+    -fx-background-radius: 8;
+    -fx-padding: 9 12;
+}
+.login-riquadro-errore .label {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #c0263b;
+}
+.login-pallino-errore {
+    -fx-fill: #d33a4f;
+}
+
+/* Pulsante "Entra": normale, mouse sopra, disattivato ("Attendi...") */
+.button.login-pulsante {
+    -fx-background-color: #3b52c4;
+    -fx-background-radius: 10;
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-padding: 12 0;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(59, 82, 196, 0.35), 14, 0, 0, 4);
+}
+.button.login-pulsante:hover {
+    -fx-background-color: #3045b0;
+}
+.button.login-pulsante:disabled {
+    -fx-background-color: #e6e9f0;
+    -fx-text-fill: #9aa3b5;
+    -fx-border-color: #d5dae4;
+    -fx-border-radius: 10;
+    -fx-effect: null;
+    -fx-opacity: 1;
+}
+
+/* =====================================================================
+   Lobby (LobbyView). Classi "lobby-"; il logo riusa le classi "login-".
+   ===================================================================== */
+
+.lobby-sfondo {
+    -fx-background-color: #eef1f8;
+}
+.lobby-corpo {
+    -fx-padding: 16;
+}
+
+/* Intestazione in alto */
+.lobby-intestazione {
+    -fx-background-color: white;
+    -fx-border-color: transparent transparent #e1e5ef transparent;
+    -fx-padding: 12 20;
+}
+.lobby-logo-testo {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #141c33;
+}
+.lobby-logo-numero {
+    -fx-text-fill: #3248c8;
+}
+.lobby-giocatore {
+    -fx-font-size: 13px;
+    -fx-text-fill: #5b6478;
+}
+.lobby-grassetto {
+    -fx-font-weight: bold;
+    -fx-text-fill: #141c33;
+}
+.lobby-pallino-verde  { -fx-fill: #2f9e63; }
+.lobby-pallino-giallo { -fx-fill: #f8bf2c; -fx-effect: dropshadow(gaussian, rgba(248, 191, 44, 0.7), 6, 0.3, 0, 0); }
+.lobby-pallino-spento { -fx-fill: #d5dae4; }
+
+/* Barra dei messaggi in basso */
+.lobby-barra-messaggi {
+    -fx-background-color: white;
+    -fx-border-color: #e1e5ef transparent transparent transparent;
+    -fx-padding: 10 20;
+}
+.lobby-etichetta-info,
+.lobby-etichetta-errore {
+    -fx-font-size: 9px;
+    -fx-font-weight: bold;
+    -fx-padding: 2 6;
+    -fx-background-radius: 4;
+}
+.lobby-etichetta-info   { -fx-background-color: #e8ecfb; -fx-text-fill: #3248c8; }
+.lobby-etichetta-errore { -fx-background-color: #fdecee; -fx-text-fill: #c0263b; }
+.lobby-testo-messaggio {
+    -fx-font-size: 12px;
+    -fx-text-fill: #2b3247;
+}
+
+/* Le schede bianche */
+.lobby-scheda {
+    -fx-background-color: white;
+    -fx-background-radius: 16;
+    -fx-border-color: #e3e7f0;
+    -fx-border-radius: 16;
+    -fx-padding: 16 18;
+    -fx-effect: dropshadow(gaussian, rgba(30, 45, 100, 0.06), 16, 0, 0, 4);
+}
+.lobby-sopratitolo {
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #6b7489;
+}
+.lobby-titolo {
+    -fx-font-size: 20px;
+    -fx-text-fill: #141c33;
+}
+.lobby-titolo-scheda {
+    -fx-font-size: 13px;
+    -fx-text-fill: #141c33;
+}
+.lobby-testo-grigio {
+    -fx-font-size: 13px;
+    -fx-text-fill: #5b6478;
+}
+.lobby-testo-piccolo {
+    -fx-font-size: 11px;
+    -fx-text-fill: #6b7489;
+}
+.lobby-testo-piccolo-scuro {
+    -fx-font-size: 11px;
+    -fx-text-fill: #2b3247;
+}
+.lobby-testo-mini {
+    -fx-font-size: 10px;
+    -fx-text-fill: #8a92a6;
+}
+
+/* Tabella delle partite */
+.lobby-intestazione-colonna {
+    -fx-font-size: 9px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #6b7489;
+    -fx-padding: 0 12;
+}
+.lobby-lista-partite {
+    -fx-background-color: white;
+    -fx-background-radius: 12;
+    -fx-border-color: #e3e7f0;
+    -fx-border-radius: 12;
+    -fx-padding: 0;
+}
+.lobby-lista-partite .list-cell,
+.lobby-lista-partite .list-cell:filled:selected,
+.lobby-lista-partite .list-cell:filled:hover {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+.lobby-riga {
+    -fx-padding: 12 12;
+    -fx-border-color: transparent transparent #eef1f6 transparent;
+}
+.lobby-lista-partite .list-cell:filled:hover .lobby-riga {
+    -fx-background-color: #f7f9fc;
+}
+.lobby-id-partita {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #141c33;
+}
+.lobby-stato {
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-padding: 3 8;
+    -fx-background-radius: 10;
+}
+.lobby-stato-attesa    { -fx-background-color: #e3f5ea; -fx-text-fill: #23784a; }
+.lobby-stato-corso     { -fx-background-color: #fdeeda; -fx-text-fill: #a5600a; }
+.lobby-stato-terminata { -fx-background-color: #eceef2; -fx-text-fill: #5b6478; }
+.lobby-avviso {
+    -fx-background-color: #f3f5f9;
+    -fx-background-radius: 8;
+    -fx-padding: 8 12;
+    -fx-font-size: 11px;
+    -fx-text-fill: #5b6478;
+}
+
+/* Elenco vuoto */
+.lobby-vuoto-griglia {
+    -fx-background-color: #dbe3f6;
+    -fx-background-radius: 12;
+}
+.lobby-vuoto-foro { -fx-fill: white; }
+.lobby-vuoto-titolo {
+    -fx-font-size: 16px;
+    -fx-text-fill: #141c33;
+}
+
+/* La mia richiesta */
+.lobby-richiesta-testo .label {
+    -fx-font-size: 12px;
+}
+.lobby-rotella {
+    -fx-progress-color: #3248c8;
+}
+
+/* Richieste per le mie partite */
+.lobby-lista-richieste {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+.lobby-lista-richieste .list-cell,
+.lobby-lista-richieste .list-cell:filled:selected,
+.lobby-lista-richieste .list-cell:filled:hover {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+.lobby-riga-richiesta {
+    -fx-padding: 10 4;
+    -fx-border-color: transparent transparent #eef1f6 transparent;
+}
+.lobby-avatar {
+    -fx-background-color: #e8ecfb;
+    -fx-background-radius: 8;
+    -fx-text-fill: #3248c8;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+.lobby-campanella {
+    -fx-fill: transparent;
+    -fx-stroke: #b5bccb;
+    -fx-stroke-width: 1.4;
+}
+.lobby-badge-rosso,
+.lobby-badge-grigio {
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-min-width: 20;
+    -fx-min-height: 20;
+    -fx-alignment: center;
+    -fx-background-radius: 10;
+}
+.lobby-badge-rosso  { -fx-background-color: #e0404f; -fx-text-fill: white; }
+.lobby-badge-grigio { -fx-background-color: #eceef2; -fx-text-fill: #6b7489; }
+
+/* Pulsanti della lobby (sovrascrivono lo stile generico .button) */
+.button.lobby-pulsante-principale {
+    -fx-background-color: #3b52c4;
+    -fx-background-radius: 10;
+    -fx-text-fill: white;
+    -fx-font-size: 13px;
+    -fx-padding: 10 20;
+    -fx-effect: dropshadow(gaussian, rgba(59, 82, 196, 0.35), 12, 0, 0, 3);
+}
+.button.lobby-pulsante-principale:hover { -fx-background-color: #3045b0; }
+.button.lobby-pulsante-chiaro {
+    -fx-background-color: #f3f5f9;
+    -fx-border-color: #dfe4ee;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-text-fill: #2b3247;
+    -fx-font-size: 12px;
+    -fx-padding: 7 14;
+}
+.button.lobby-pulsante-chiaro:hover { -fx-background-color: #e8ecf4; }
+.button.lobby-pulsante-unisciti {
+    -fx-background-color: #3b52c4;
+    -fx-background-radius: 8;
+    -fx-text-fill: white;
+    -fx-font-size: 12px;
+    -fx-padding: 7 16;
+}
+.button.lobby-pulsante-unisciti:hover { -fx-background-color: #3045b0; }
+.button.lobby-pulsante-unisciti:disabled {
+    -fx-background-color: #e6e9f0;
+    -fx-text-fill: #9aa3b5;
+    -fx-opacity: 1;
+}
+.button.lobby-pulsante-contorno {
+    -fx-background-color: white;
+    -fx-border-color: #cfd6e4;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-text-fill: #141c33;
+    -fx-font-size: 12px;
+    -fx-padding: 8 0;
+}
+.button.lobby-pulsante-contorno:hover { -fx-background-color: #f5f7fb; }
+.button.lobby-pulsante-accetta {
+    -fx-background-color: #2f8f5b;
+    -fx-background-radius: 6;
+    -fx-text-fill: white;
+    -fx-font-size: 11px;
+    -fx-padding: 5 12;
+}
+.button.lobby-pulsante-accetta:hover { -fx-background-color: #267a4c; }
+.button.lobby-pulsante-rifiuta {
+    -fx-background-color: white;
+    -fx-border-color: #e9b6bd;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-text-fill: #c0263b;
+    -fx-font-size: 11px;
+    -fx-padding: 5 12;
+}
+.button.lobby-pulsante-rifiuta:hover { -fx-background-color: #fdf0f2; }
+
+/* =====================================================================
+   Partita (PartitaView). Classi "partita-".
+   ===================================================================== */
+
+.partita-sfondo { -fx-background-color: #eef1f8; }
+
+/* Intestazione */
+.partita-intestazione {
+    -fx-background-color: white;
+    -fx-border-color: transparent transparent #e1e5ef transparent;
+    -fx-padding: 12 20;
+}
+.partita-sopratitolo {
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #6b7489;
+}
+.partita-titolo {
+    -fx-font-size: 21px;
+    -fx-text-fill: #141c33;
+}
+.partita-scheda-giocatore {
+    -fx-background-color: #f7f9fc;
+    -fx-background-radius: 10;
+    -fx-border-color: #e1e5ef;
+    -fx-border-radius: 10;
+    -fx-padding: 8 14 8 10;
+    -fx-min-width: 125;
+}
+.partita-scheda-mia {
+    -fx-background-color: #eef2fe;
+    -fx-border-color: #b9c5f2;
+}
+.partita-scheda-colore {
+    -fx-font-size: 8px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #6b7489;
+}
+.partita-scheda-nome {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #141c33;
+}
+.partita-scheda-tu {
+    -fx-font-size: 10px;
+    -fx-text-fill: #5b6478;
+}
+.partita-vs {
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #8a92a6;
+}
+
+/* Pedine (con un po' di volume) */
+.partita-pedina-rossa {
+    -fx-fill: radial-gradient(center 38% 32%, radius 75%, #f26a74, #d8323f);
+    -fx-stroke: #b8242f;
+    -fx-stroke-width: 1;
+}
+.partita-pedina-gialla {
+    -fx-fill: radial-gradient(center 38% 32%, radius 75%, #ffd45c, #f2b01e);
+    -fx-stroke: #d39a12;
+    -fx-stroke-width: 1;
+}
+.partita-pallino-spento { -fx-fill: #d5dae4; }
+.partita-fantasma {
+    -fx-opacity: 0.45;
+    -fx-stroke-width: 1.6;
+}
+
+/* Tavola */
+.partita-faccia {
+    -fx-fill: linear-gradient(to bottom, #3d5fe0, #2a45c4);
+    -fx-stroke: #2238a6;
+    -fx-stroke-width: 2;
+}
+.partita-fondo-buchi { -fx-fill: #e9eef8; }
+
+/* Banda del turno */
+.partita-turno {
+    -fx-background-color: #f5f6f9;
+    -fx-background-radius: 12;
+    -fx-border-color: #e1e5ef;
+    -fx-border-radius: 12;
+    -fx-padding: 9 16;
+}
+.partita-turno-mio {
+    -fx-background-color: #eef2fe;
+    -fx-border-color: #c9d3f6;
+}
+.partita-turno-sopra {
+    -fx-font-size: 8px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #5b6478;
+}
+.partita-turno-titolo {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1b2550;
+}
+.partita-turno-destra {
+    -fx-font-size: 10px;
+    -fx-text-fill: #5b6478;
+}
+.partita-aiuto {
+    -fx-font-size: 10px;
+    -fx-text-fill: #6b7489;
+}
+
+/* Piede */
+.partita-piede {
+    -fx-background-color: white;
+    -fx-border-color: #e1e5ef transparent transparent transparent;
+    -fx-padding: 9 20;
+}
+.partita-piede-testo {
+    -fx-font-size: 11px;
+    -fx-text-fill: #2b3247;
+}
+.partita-messaggio {
+    -fx-font-size: 11px;
+    -fx-text-fill: #3248c8;
+}
+.partita-messaggio-errore {
+    -fx-text-fill: #c0263b;
+    -fx-font-weight: bold;
+}
+
+/* Velo e pannelli (fine partita, conferma) */
+.partita-velo {
+    -fx-background-color: rgba(60, 70, 95, 0.40);
+}
+.partita-pannello {
+    -fx-background-color: white;
+    -fx-background-radius: 22;
+    -fx-padding: 24 28 26 28;
+    -fx-effect: dropshadow(gaussian, rgba(20, 30, 70, 0.25), 30, 0, 0, 10);
+}
+.partita-icona { -fx-background-radius: 28; }
+.partita-icona-vittoria  { -fx-background-color: #e3f5ea; }
+.partita-icona-sconfitta { -fx-background-color: #fde6e9; }
+.partita-icona-pareggio  { -fx-background-color: #eceef2; }
+.partita-icona-segno {
+    -fx-fill: transparent;
+    -fx-stroke-width: 2.6;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+.partita-icona-vittoria .partita-icona-segno  { -fx-stroke: #2f8f5b; }
+.partita-icona-sconfitta .partita-icona-segno { -fx-stroke: #d33a4f; }
+.partita-icona-pareggio .partita-icona-segno  { -fx-stroke: #4a5266; }
+.partita-fine-titolo {
+    -fx-font-size: 27px;
+}
+.partita-fine-vittoria  { -fx-text-fill: #237a4c; }
+.partita-fine-sconfitta { -fx-text-fill: #c0263b; }
+.partita-fine-pareggio  { -fx-text-fill: #4a5266; }
+.partita-conferma-titolo {
+    -fx-font-size: 21px;
+    -fx-text-fill: #141c33;
+}
+.partita-fine-testo {
+    -fx-font-size: 11px;
+    -fx-text-fill: #4a5266;
+}
+.partita-attesa {
+    -fx-background-color: #eef2fe;
+    -fx-background-radius: 8;
+    -fx-padding: 6 10;
+}
+.partita-attesa .label {
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #3248c8;
+}
+
+/* Pulsanti della partita */
+.button.partita-pulsante-contorno {
+    -fx-background-color: white;
+    -fx-border-color: #cfd6e4;
+    -fx-border-radius: 9;
+    -fx-background-radius: 9;
+    -fx-text-fill: #1b2550;
+    -fx-font-size: 13px;
+    -fx-padding: 9 18;
+}
+.button.partita-pulsante-contorno:hover { -fx-background-color: #f5f7fb; }
+.button.partita-pulsante-pericolo {
+    -fx-background-color: #d33a4f;
+    -fx-background-radius: 9;
+    -fx-text-fill: white;
+    -fx-font-size: 13px;
+    -fx-padding: 9 18;
+}
+.button.partita-pulsante-pericolo:hover { -fx-background-color: #b92f43; }
+.button.lobby-pulsante-principale:disabled {
+    -fx-background-color: #e6e9f0;
+    -fx-text-fill: #9aa3b5;
+    -fx-effect: null;
+    -fx-opacity: 1;
+}
+
+/* Fila vincente: anelli attorno alle 4 pedine */
+.partita-anello-bianco {
+    -fx-fill: transparent;
+    -fx-stroke: white;
+    -fx-stroke-width: 3;
+}
+.partita-anello-oro {
+    -fx-fill: transparent;
+    -fx-stroke: #e9b949;
+    -fx-stroke-width: 2.5;
+    -fx-effect: dropshadow(gaussian, rgba(233, 185, 73, 0.75), 8, 0.3, 0, 0);
+}

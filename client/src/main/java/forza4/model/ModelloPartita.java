@@ -21,6 +21,7 @@ public class ModelloPartita {
     private boolean avversarioUscito = false;   // ha lasciato la partita o rifiutato la rivincita
     private boolean vintaATavolino = false;     // l'avversario ha abbandonato MENTRE si giocava
     private boolean rivincitaChiesta = false;   // ho già risposto REMATCH YES
+    private int[][] filaVincente = null;        // le 4 pedine vincenti {riga, colonna} (WIN_LINE), o null
 
     public ModelloPartita(int id, char mioColore, String avversario) {
         this.id = id;
@@ -37,6 +38,7 @@ public class ModelloPartita {
         esito = Esito.NESSUNO;
         rivincitaChiesta = false;
         vintaATavolino = false;
+        filaVincente = null;
     }
 
     private void svuota() {
@@ -84,4 +86,6 @@ public class ModelloPartita {
     public void setVintaATavolino()       { vintaATavolino = true; }
     public boolean isRivincitaChiesta()   { return rivincitaChiesta; }
     public void setRivincitaChiesta()     { rivincitaChiesta = true; }
+    public int[][] getFilaVincente()      { return filaVincente; }
+    public void setFilaVincente(int[][] f) { filaVincente = f; }
 }

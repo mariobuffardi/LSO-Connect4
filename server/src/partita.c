@@ -26,9 +26,12 @@ static void avvia_manche(Partita *p, int primo) {
     p->rivincita_avversario = false;
 
     char msg[64];
-    snprintf(msg, sizeof(msg), "START %d %c\n", p->id, pedina_di(p, p->creatore));
+    /* START <id> <colore> <avversario>: ognuno riceve il suo colore e il nome dell'altro */
+    snprintf(msg, sizeof(msg), "START %d %c %s\n", p->id, pedina_di(p, p->creatore),
+             giocatori[p->avversario].nome);
     invia_a_giocatore(p->creatore, msg);
-    snprintf(msg, sizeof(msg), "START %d %c\n", p->id, pedina_di(p, p->avversario));
+    snprintf(msg, sizeof(msg), "START %d %c %s\n", p->id, pedina_di(p, p->avversario),
+             giocatori[p->creatore].nome);
     invia_a_giocatore(p->avversario, msg);
     partita_invia_stato(p);
 
