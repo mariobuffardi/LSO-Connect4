@@ -137,7 +137,7 @@ public class MainConsole {
 
         // Un numero da 1 a 7 è una mossa
         if (comando.matches("[0-9]+")) {
-            int colonna = Integer.parseInt(comando);
+            int colonna = comando.length() > 2 ? -1 : Integer.parseInt(comando);
             if (!inPartita || finita) {
                 out.println("Non stai giocando una partita.");
             } else if (colonna < 1 || colonna > Protocollo.COLONNE) {
