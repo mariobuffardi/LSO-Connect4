@@ -161,6 +161,7 @@ public class LobbyController {
     private static String testoErrore(Messaggio m) {
         switch (m.arg(0)) {
             case "ALREADY_IN_GAME":    return "Stai già giocando una partita";
+            case "TOO_MANY_GAMES":     return "Hai già 5 partite in attesa: aspetta che qualcuno si unisca";
             case "SERVER_FULL":        return "Il server ha raggiunto il numero massimo di partite";
             case "NOT_LOGGED":         return "Devi prima effettuare l'accesso";
             case "OWN_GAME":           return "Non puoi unirti a una partita creata da te";

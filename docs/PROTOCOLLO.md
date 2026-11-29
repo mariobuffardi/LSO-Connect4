@@ -78,6 +78,7 @@ Da 1 a 16 caratteri: solo lettere, cifre e `_` (niente spazi né `:`), univoco t
 
 ### Una sola partita attiva per giocatore
 - Un giocatore può creare più partite, ma può giocarne una sola alla volta.
+- Può avere al massimo 5 partite `IN_ATTESA` create da lui: un altro `CREATE` riceve `ERR TOO_MANY_GAMES`. Quando una sua partita inizia o viene rimossa, il posto si libera.
 - Durante una partita `IN_CORSO` non può fare `CREATE` né `JOIN` (`ERR ALREADY_IN_GAME`).
 - Quando entra in una partita `IN_CORSO` (come creatore o come avversario accettato), le sue altre partite `IN_ATTESA` vengono cancellate: gli altri client ricevono `GAME_REMOVED <id>` e i richiedenti ricevono `REJECTED <id>`. Anche la sua eventuale richiesta di JOIN in attesa viene ritirata.
 
@@ -116,4 +117,5 @@ Formato: `ERR <CODICE>`, con testo libero facoltativo dopo il codice. Il client 
 | `ERR BAD_COLUMN` | colonna fuori da 0-6 |
 | `ERR COLUMN_FULL` | colonna già piena |
 | `ERR NO_REMATCH_PENDING` | `REMATCH` quando la partita non è terminata |
+| `ERR TOO_MANY_GAMES` | `CREATE` quando hai già 5 partite `IN_ATTESA` create da te |
 | `ERR SERVER_FULL` | `CREATE` quando il server ha già il numero massimo di partite |

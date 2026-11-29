@@ -333,6 +333,7 @@ public class MainConsole {
             case "BAD_COLUMN"         -> "Colonna non valida.";
             case "COLUMN_FULL"        -> "La colonna è piena, scegline un'altra.";
             case "NO_REMATCH_PENDING" -> "La rivincita non è più possibile.";
+            case "TOO_MANY_GAMES"     -> "Hai già 5 partite in attesa: aspetta che qualcuno entri.";
             case "SERVER_FULL"        -> "Il server ha già troppe partite, riprova più tardi.";
             default                   -> "Errore dal server: " + m.riga();
         };

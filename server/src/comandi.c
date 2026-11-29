@@ -63,6 +63,18 @@ static void cmd_create(int i) {
         return;
     }
 
+    /* Al massimo MAX_CREATE partite in attesa create dallo stesso giocatore,
+       così uno solo non può occupare tutti i posti del server */
+    int create = 0;
+    for (int k = 0; k < MAX_PARTITE; k++) {
+        if (partite[k].occupata && partite[k].creatore == i && partite[k].stato == IN_ATTESA)
+            create++;
+    }
+    if (create >= MAX_CREATE) {
+        invia_a_giocatore(i, "ERR TOO_MANY_GAMES\n");
+        return;
+    }
+
     /* Cerco un posto libero nell'array delle partite */
     Partita *p = NULL;
     for (int k = 0; k < MAX_PARTITE; k++) {
