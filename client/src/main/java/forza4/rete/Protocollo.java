@@ -36,6 +36,11 @@ public final class Protocollo {
         return "CANCEL_JOIN " + idPartita;
     }
 
+    /** Il creatore cancella una sua partita ancora in attesa. */
+    public static String cancelGame(int idPartita) {
+        return "CANCEL_GAME " + idPartita;
+    }
+
     /** Il creatore accetta la richiesta di "nome" per la partita "idPartita". */
     public static String accept(int idPartita, String nome) {
         return "ACCEPT " + idPartita + " " + nome;

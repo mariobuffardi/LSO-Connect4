@@ -206,6 +206,31 @@ static void cmd_cancel_join(int i, const char *argomenti) {
     invia_a_giocatore(p->creatore, msg);  // il creatore toglie la richiesta dalla sua lista
 }
 
+/* CANCEL_GAME <id>: il creatore cancella una sua partita IN_ATTESA.
+   Chi aveva chiesto di entrare riceve REJECTED, tutti (creatore compreso) GAME_REMOVED. */
+static void cmd_cancel_game(int i, const char *argomenti) {
+    int id = leggi_id(argomenti);
+    if (id <= 0) {
+        invia_a_giocatore(i, "ERR BAD_ARGS CANCEL_GAME vuole l'ID della partita\n");
+        return;
+    }
+    Partita *p = trova_partita(id);
+    if (p == NULL) {
+        invia_a_giocatore(i, "ERR NO_SUCH_GAME\n");
+        return;
+    }
+    if (p->creatore != i) {
+        invia_a_giocatore(i, "ERR NOT_CREATOR\n");
+        return;
+    }
+    if (p->stato != IN_ATTESA) {
+        invia_a_giocatore(i, "ERR GAME_NOT_AVAILABLE\n");
+        return;
+    }
+    invia_a_giocatore(i, "OK\n");
+    cancella_partita_in_attesa(p, NESSUNO);   // REJECTED ai richiedenti, GAME_REMOVED a tutti
+}
+
 /* Divide "<id> <nome>" (argomenti di ACCEPT e REJECT) e trova la richiesta.
    Se va tutto bene restituisce la partita e mette in *richiedente l'indice
    del giocatore; altrimenti invia l'errore giusto e restituisce NULL. */
@@ -368,7 +393,7 @@ static void cmd_leave(int i) {
 
 /* true per i comandi che esistono ma richiedono il LOGIN */
 static bool comando_dopo_login(const char *comando) {
-    const char *elenco[] = { "CREATE", "LIST", "JOIN", "ACCEPT", "REJECT", "MOVE", "REMATCH", "LEAVE", "CANCEL_JOIN" };
+    const char *elenco[] = { "CREATE", "LIST", "JOIN", "ACCEPT", "REJECT", "MOVE", "REMATCH", "LEAVE", "CANCEL_JOIN", "CANCEL_GAME" };
     for (size_t k = 0; k < sizeof(elenco) / sizeof(elenco[0]); k++)
         if (strcmp(comando, elenco[k]) == 0) return true;
     return false;
@@ -421,6 +446,8 @@ bool esegui_comando(int indice, char *riga) {
         cmd_join(indice, argomenti);
     } else if (strcmp(comando, "CANCEL_JOIN") == 0) {
         cmd_cancel_join(indice, argomenti);
+    } else if (strcmp(comando, "CANCEL_GAME") == 0) {
+        cmd_cancel_game(indice, argomenti);
     } else if (strcmp(comando, "ACCEPT") == 0) {
         cmd_accept(indice, argomenti);
     } else if (strcmp(comando, "REJECT") == 0) {

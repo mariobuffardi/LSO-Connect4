@@ -12,7 +12,7 @@ import java.util.List;
 import javafx.scene.Parent;
 
 /**
- * Logica della lobby: invia CREATE, LIST, JOIN, ACCEPT e REJECT, e aggiorna
+ * Logica della lobby: invia CREATE, LIST, JOIN, CANCEL_GAME, ACCEPT e REJECT, e aggiorna
  * il modello con i messaggi del server.
  *   GAMES ...                -> elenco completo
  *   NEW_GAME id nome         -> una partita in più
@@ -44,6 +44,7 @@ public class LobbyController {
             @Override public void accetta(Richiesta r)         { LobbyController.this.accetta(r); }
             @Override public void rifiuta(Richiesta r)         { LobbyController.this.rifiuta(r); }
             @Override public void annullaRichiesta()           { LobbyController.this.annullaRichiesta(); }
+            @Override public void elimina(PartitaInfo p)       { sessione.invia(Protocollo.cancelGame(p.id())); }
         });
         view.mostraInfo("Ciao " + sessione.getNomeGiocatore() + "! Crea una partita o unisciti a un avversario.");
 
@@ -96,6 +97,10 @@ public class LobbyController {
                     }
                 }
                 case "GAME_REMOVED" -> {
+                    PartitaInfo tolta = modello.trova(m.argInt(0));
+                    if (tolta != null && tolta.creatore().equals(sessione.getNomeGiocatore())) {
+                        view.mostraInfo("La partita #" + tolta.id() + " è stata eliminata");
+                    }
                     modello.rimuovi(m.argInt(0));
                     modello.togliMiaRichiesta(m.argInt(0));   // la partita che avevo chiesto non c'è più
                 }
@@ -169,7 +174,7 @@ public class LobbyController {
             case "NO_SUCH_GAME":       return "Questa partita non esiste più";
             case "GAME_NOT_AVAILABLE": return "Questa partita non è più disponibile";
             case "REQUESTS_FULL":      return "Troppe richieste per questa partita, riprova più tardi";
-            case "NOT_CREATOR":        return "Solo il creatore può accettare o rifiutare";
+            case "NOT_CREATOR":        return "Questa partita non è tua";
             case "NO_SUCH_REQUEST":    return "Questa richiesta non esiste più";
             default:                   return "Errore dal server: " + m.riga();
         }

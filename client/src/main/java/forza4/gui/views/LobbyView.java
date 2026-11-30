@@ -50,6 +50,7 @@ public final class LobbyView {
         void accetta(Richiesta richiesta);
         void rifiuta(Richiesta richiesta);
         void annullaRichiesta();
+        void elimina(PartitaInfo partita);
     }
 
     private final BorderPane radice = new BorderPane();
@@ -268,9 +269,15 @@ public final class LobbyView {
             contenitoreStato.setAlignment(Pos.CENTER_LEFT);
 
             // "Unisciti": solo sulle partite in attesa degli altri;
-            // disattivato se ho già una richiesta in attesa (una alla volta)
+            // disattivato se ho già una richiesta in attesa (una alla volta).
+            // "Elimina": solo sulle mie partite in attesa.
             Node azione = new Label();
-            if (partita.stato().equals("IN_ATTESA") && !mia) {
+            if (partita.stato().equals("IN_ATTESA") && mia) {
+                Button elimina = new Button("Elimina");
+                elimina.getStyleClass().add("lobby-pulsante-elimina");
+                elimina.setOnAction(e -> azioni.elimina(partita));
+                azione = elimina;
+            } else if (partita.stato().equals("IN_ATTESA")) {
                 Button unisciti = new Button("Unisciti");
                 unisciti.getStyleClass().add("lobby-pulsante-unisciti");
                 unisciti.setDisable(modello.getMiaRichiesta() != null);
