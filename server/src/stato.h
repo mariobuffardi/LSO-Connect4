@@ -14,6 +14,7 @@
 #define MAX_GIOCATORI 64   // client collegati contemporaneamente
 #define MAX_PARTITE   64   // partite esistenti contemporaneamente
 #define MAX_RICHIESTE 20   // richieste di JOIN per partita (vedi PROTOCOLLO.md)
+#define MAX_CREATE    5    // partite IN_ATTESA create da uno stesso giocatore (vedi PROTOCOLLO.md)
 #define LUNG_NOME     16   // lunghezza massima del nome (vedi PROTOCOLLO.md)
 #define NESSUNO      (-1)  // indice "vuoto" negli array
 
