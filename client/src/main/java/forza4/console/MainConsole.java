@@ -44,6 +44,7 @@ public class MainConsole {
     private String nome = null;              // il mio nome, dopo un LOGIN riuscito
     private String nomeInviato = null;       // nome mandato con LOGIN, in attesa di risposta
     private int miaRichiesta = -1;           // ID della partita a cui ho chiesto di entrare
+    private int daEliminare = -1;            // ID della mia partita che ho chiesto di eliminare
     private final List<String> richieste = new ArrayList<>();   // "id nome" di chi vuole entrare nelle mie partite
 
     private boolean inPartita = false;       // sto giocando (o la partita è appena finita)
@@ -162,6 +163,13 @@ public class MainConsole {
                     connessione.invia(Protocollo.join(id));
                 }
             }
+            case "elimina" -> {
+                Integer id = leggiId(parti, "elimina 3");
+                if (id != null) {
+                    daEliminare = id;
+                    connessione.invia(Protocollo.cancelGame(id));
+                }
+            }
             case "ritira" -> {
                 if (miaRichiesta < 0) {
                     out.println("Non hai richieste in attesa.");
@@ -193,6 +201,7 @@ public class MainConsole {
                   crea               crea una nuova partita
                   entra <id>         chiedi di entrare nella partita <id>
                   ritira             ritira la tua richiesta
+                  elimina <id>       cancella una tua partita in attesa
                   accetta <nome>     accetta chi vuole entrare nella tua partita
                   rifiuta <nome>     rifiuta la richiesta di <nome>
                   1 ... 7            durante la partita: metti la pedina in quella colonna
@@ -317,6 +326,7 @@ public class MainConsole {
                     : "Nome non valido. Riprova: ");
             return;
         }
+        daEliminare = -1;   // se avevo chiesto "elimina", non è andato a buon fine
         String testo = switch (m.arg(0)) {
             case "UNKNOWN_COMMAND"    -> "Comando sconosciuto.";
             case "BAD_ARGS"           -> "Comando scritto male.";
@@ -326,7 +336,7 @@ public class MainConsole {
             case "OWN_GAME"           -> "Non puoi entrare in una partita creata da te.";
             case "ALREADY_REQUESTED"  -> "Hai già una richiesta in attesa ('ritira' per annullarla).";
             case "REQUESTS_FULL"      -> "Questa partita ha già troppe richieste.";
-            case "NOT_CREATOR"        -> "Solo chi ha creato la partita può accettare o rifiutare.";
+            case "NOT_CREATOR"        -> "Questa partita non è tua.";
             case "NO_SUCH_REQUEST"    -> "Questa richiesta non esiste più.";
             case "NOT_PLAYING"        -> "Non stai giocando una partita.";
             case "NOT_YOUR_TURN"      -> "Non è il tuo turno, aspetta " + avversario + ".";
@@ -372,6 +382,10 @@ public class MainConsole {
 
     private void partitaRimossa(int id) {
         richieste.removeIf(r -> r.startsWith(id + " "));
+        if (id == daEliminare) {
+            out.println("Hai eliminato la partita #" + id + ".");
+            daEliminare = -1;
+        }
         if (id == miaRichiesta) {
             out.println("La partita #" + id + " a cui avevi chiesto di entrare non c'è più.");
             miaRichiesta = -1;

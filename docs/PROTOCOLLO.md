@@ -28,6 +28,7 @@ Da 1 a 16 caratteri: solo lettere, cifre e `_` (niente spazi né `:`), univoco t
 | `LIST` | elenco delle partite |
 | `JOIN <id>` | richiesta di partecipare alla partita `<id>` |
 | `CANCEL_JOIN <id>` | ritira la propria richiesta per la partita `<id>` |
+| `CANCEL_GAME <id>` | il creatore cancella una sua partita `IN_ATTESA` |
 | `ACCEPT <id> <nome>` / `REJECT <id> <nome>` | risposta del creatore alla richiesta di `<nome>` per la partita `<id>` (gli stessi valori di `JOIN_REQUEST`) |
 | `MOVE <colonna>` | mossa, colonna da 0 a 6 |
 | `REMATCH YES` / `REMATCH NO` | nuova partita a fine gioco |
@@ -49,7 +50,7 @@ Da 1 a 16 caratteri: solo lettere, cifre e `_` (niente spazi né `:`), univoco t
 | `TURN YOU` / `TURN OPP` | i due giocatori | di chi è il turno |
 | `OPPONENT_LEFT` | l'avversario | l'altro giocatore ha lasciato la partita |
 | `GAME_BUSY <id>` | gli altri | partita in corso, non più disponibile |
-| `GAME_REMOVED <id>` | gli altri | partita tolta dall'elenco: cancellata mentre era in attesa, oppure chiusa dopo la fine (niente rivincita) |
+| `GAME_REMOVED <id>` | gli altri (con `CANCEL_GAME` anche il creatore) | partita tolta dall'elenco: cancellata mentre era in attesa, oppure chiusa dopo la fine (niente rivincita) |
 | `WIN_LINE <r> <c> <r> <c> <r> <c> <r> <c>` | i due giocatori | le 4 pedine vincenti (riga e colonna, da 0), prima di `RESULT`, solo se qualcuno ha fatto quattro |
 | `RESULT WIN` / `LOSE` / `DRAW` | i due giocatori | esito |
 | `GAME_OVER <id>` | gli altri | partita conclusa |
@@ -74,6 +75,7 @@ Da 1 a 16 caratteri: solo lettere, cifre e `_` (niente spazi né `:`), univoco t
 - Un giocatore può avere una sola richiesta in attesa alla volta.
 - Non si può fare `JOIN` a una partita creata da sé.
 - Dopo l'`OK` di `JOIN` il richiedente riceve `JOIN_SENT <id> <creatore>`. Con `CANCEL_JOIN <id>` può ritirare la richiesta (per esempio per chiederne un'altra): riceve `OK`, e sia lui sia il creatore ricevono `JOIN_CANCELLED <id> <nome>`. Se la richiesta non esiste più (già accettata o rifiutata): `ERR NO_SUCH_REQUEST`.
+- Il creatore può cancellare una sua partita `IN_ATTESA` con `CANCEL_GAME <id>`: riceve `OK`, i richiedenti ricevono `REJECTED <id>` e tutti i client, creatore compreso, ricevono `GAME_REMOVED <id>`. Il posto si libera anche per il limite di 5 partite. Se la partita non è sua: `ERR NOT_CREATOR`; se non è più in attesa: `ERR GAME_NOT_AVAILABLE`.
 - Se un richiedente si disconnette, o se nel frattempo entra in un'altra partita, la sua richiesta viene ritirata e il creatore riceve `JOIN_CANCELLED <id> <nome>`.
 
 ### Una sola partita attiva per giocatore
@@ -106,11 +108,11 @@ Formato: `ERR <CODICE>`, con testo libero facoltativo dopo il codice. Il client 
 | `ERR NAME_TAKEN` | nome già usato da un altro |
 | `ERR ALREADY_IN_GAME` | `CREATE` o `JOIN` mentre hai una partita in corso |
 | `ERR NO_SUCH_GAME` | l'ID non esiste |
-| `ERR GAME_NOT_AVAILABLE` | la partita non è `IN_ATTESA` |
+| `ERR GAME_NOT_AVAILABLE` | la partita non è `IN_ATTESA` (`JOIN`, `ACCEPT`, `REJECT`, `CANCEL_GAME`) |
 | `ERR OWN_GAME` | `JOIN` su una partita creata da te |
 | `ERR ALREADY_REQUESTED` | hai già una richiesta `JOIN` in attesa |
 | `ERR REQUESTS_FULL` | la lista di 20 richieste è piena |
-| `ERR NOT_CREATOR` | `ACCEPT` o `REJECT` da chi non è il creatore |
+| `ERR NOT_CREATOR` | `ACCEPT`, `REJECT` o `CANCEL_GAME` da chi non è il creatore |
 | `ERR NO_SUCH_REQUEST` | nessuna richiesta da quel nome (`ACCEPT`/`REJECT`), oppure nessuna propria richiesta per quella partita (`CANCEL_JOIN`) |
 | `ERR NOT_PLAYING` | `MOVE` senza una partita in corso, oppure `LEAVE` senza una partita |
 | `ERR NOT_YOUR_TURN` | `MOVE` quando non tocca a te |
