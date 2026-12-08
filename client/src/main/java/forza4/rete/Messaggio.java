@@ -11,7 +11,7 @@ import java.util.Arrays;
  *   argInt(0) -> 3
  *   arg(1)    -> "ada"
  *
- * Così il resto del client non deve usare split() e parseInt() sulle stringhe.
+ * Così il resto del client non deve dividere a mano le righe del server.
  */
 public record Messaggio(String tipo, String[] argomenti, String riga) {
 

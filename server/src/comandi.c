@@ -75,7 +75,7 @@ static void cmd_create(int i) {
         return;
     }
 
-    /* Cerco un posto libero nell'array delle partite */
+    /* Ricerca di un posto libero nell'array delle partite */
     Partita *p = NULL;
     for (int k = 0; k < MAX_PARTITE; k++) {
         if (!partite[k].occupata) { p = &partite[k]; break; }
@@ -121,8 +121,8 @@ static void cmd_list(int i) {
     invia_a_giocatore(i, msg);
 }
 
-/* Legge un numero intero positivo scritto solo con cifre (es. l'ID di JOIN).
-   Restituisce il numero, oppure -1 se il testo non è un numero valido. */
+/* Legge un numero intero non negativo scritto solo con cifre: l'ID di una partita
+   oppure la colonna di MOVE. Restituisce il numero, oppure -1 se il testo non è valido. */
 static int leggi_id(const char *testo) {
     size_t lung = strlen(testo);
     if (lung < 1 || lung > 9) return -1;   // al massimo 9 cifre: niente overflow di int
@@ -169,7 +169,7 @@ static void cmd_join(int i, const char *argomenti) {
         return;
     }
 
-    /* Tutto in regola: aggiungo la richiesta in fondo alla lista */
+    /* Tutto in regola: la richiesta va in fondo alla lista */
     p->richieste[p->n_richieste++] = i;
     giocatori[i].richiesta_id = id;
     invia_a_giocatore(i, "OK\n");
@@ -261,7 +261,7 @@ static Partita *trova_richiesta(int i, char *argomenti, int *richiedente) {
         invia_a_giocatore(i, "ERR GAME_NOT_AVAILABLE\n");
         return NULL;
     }
-    /* Cerco il nome nella lista delle richieste di questa partita */
+    /* Ricerca del nome nella lista delle richieste di questa partita */
     for (int r = 0; r < p->n_richieste; r++) {
         if (strcmp(giocatori[p->richieste[r]].nome, nome) == 0) {
             *richiedente = p->richieste[r];
@@ -405,25 +405,26 @@ static bool cmd_quit(int i) {
     return false;   // false = disconnetti il client
 }
 
+/* Vedi comandi.h. Il comando viene eseguito tutto con mutex_stato preso. */
 bool esegui_comando(int indice, char *riga) {
-    /* 1. Divido la riga in comando e argomenti al primo spazio.
+    /* 1. La riga si divide in comando e argomenti al primo spazio.
           "LOGIN ada" -> comando = "LOGIN", argomenti = "ada"   */
     char *comando = riga;
     char *argomenti = strchr(riga, ' ');   // puntatore al primo spazio (NULL se non c'è)
     if (argomenti != NULL) {
-        *argomenti = '\0';                 // al posto dello spazio metto la fine della stringa
+        *argomenti = '\0';                 // lo spazio diventa la fine della stringa del comando
         argomenti++;                       // gli argomenti iniziano dopo lo spazio
     } else {
         argomenti = "";                    // nessun argomento
     }
 
-    /* 2. Riga vuota (es. Invio premuto per sbaglio): la ignoro */
+    /* 2. Riga vuota (es. Invio premuto per sbaglio): viene ignorata */
     if (comando[0] == '\0') return true;
 
     bool continua = true;
     pthread_mutex_lock(&mutex_stato);
 
-    /* 3. Scelgo cosa fare in base al comando */
+    /* 3. Esecuzione in base al comando */
     if (strcmp(comando, "QUIT") == 0) {
         continua = cmd_quit(indice);
     } else if (strcmp(comando, "LOGIN") == 0) {
@@ -432,7 +433,7 @@ bool esegui_comando(int indice, char *riga) {
         /* Comando sconosciuto */
         invia_a_giocatore(indice, "ERR UNKNOWN_COMMAND\n");
     } else if (!loggato(indice)) {
-        /* Da qui in poi: comandi che richiedono il LOGIN */
+        /* Comando esistente, ma serve prima il LOGIN */
         invia_a_giocatore(indice, "ERR NOT_LOGGED\n");
     } else if (strcmp(comando, "CREATE") == 0 || strcmp(comando, "LIST") == 0) {
         if (argomenti[0] != '\0') {

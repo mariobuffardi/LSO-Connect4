@@ -13,14 +13,14 @@ public class ModelloPartita {
     public enum Esito { NESSUNO, VITTORIA, SCONFITTA, PAREGGIO }
 
     private final int id;
-    private final String avversario;      // nome dell'avversario ("" se non lo conosciamo)
+    private final String avversario;      // nome dell'avversario ("" se non è noto)
     private char mioColore;               // 'R' (rosso) o 'G' (giallo)
     private final char[][] griglia = new char[Protocollo.RIGHE][Protocollo.COLONNE];
     private boolean mioTurno = false;
     private Esito esito = Esito.NESSUNO;
     private boolean avversarioUscito = false;   // ha lasciato la partita o rifiutato la rivincita
     private boolean vintaATavolino = false;     // l'avversario ha abbandonato MENTRE si giocava
-    private boolean rivincitaChiesta = false;   // ho già risposto REMATCH YES
+    private boolean rivincitaChiesta = false;   // il giocatore ha già risposto REMATCH YES
     private int[][] filaVincente = null;        // le 4 pedine vincenti {riga, colonna} (WIN_LINE), o null
 
     public ModelloPartita(int id, char mioColore, String avversario) {
@@ -30,7 +30,7 @@ public class ModelloPartita {
         svuota();
     }
 
-    /** Nuova manche (START): griglia vuota, nessun esito. */
+    /** Nuova manche (START della rivincita): griglia vuota, nessun esito. */
     public void ricomincia(char colore) {
         mioColore = colore;
         svuota();
@@ -50,7 +50,7 @@ public class ModelloPartita {
     /** Aggiorna la griglia dai 42 caratteri del messaggio BOARD (riga per riga, dall'alto). */
     public void aggiornaGriglia(String testo) {
         if (testo.length() != Protocollo.RIGHE * Protocollo.COLONNE) {
-            return;   // messaggio malformato: lo ignoro
+            return;   // messaggio malformato: viene ignorato
         }
         for (int r = 0; r < Protocollo.RIGHE; r++) {
             for (int c = 0; c < Protocollo.COLONNE; c++) {
@@ -64,7 +64,7 @@ public class ModelloPartita {
         return griglia[0][colonna] == '.';
     }
 
-    /** true se adesso posso fare una mossa. */
+    /** true se adesso il giocatore può fare una mossa. */
     public boolean possoMuovere() {
         return mioTurno && esito == Esito.NESSUNO;
     }

@@ -17,7 +17,7 @@ import javafx.scene.Parent;
 public class LoginController {
 
     private static final String TESTO_NOME_NON_VALIDO =
-            "Nome non valido: rispetta le regole sopra";   // le regole sono scritte sotto il campo
+            "Nome non valido: rispetta le regole sopra";   // le regole sono sotto il campo, sopra il riquadro di errore
 
     private final Navigatore navigatore;
     private final Sessione sessione;
@@ -44,11 +44,11 @@ public class LoginController {
         view.mostraErrore("");
         view.setInAttesa(true);
 
-        // Le risposte del server, mentre siamo nel login, arrivano qui
+        // Durante il login le risposte del server arrivano qui
         sessione.setGestoreMessaggi(m -> rispostaLogin(m, nome));
 
         if (sessione.connesso()) {
-            sessione.invia(Protocollo.login(nome));   // riprovo con un altro nome
+            sessione.invia(Protocollo.login(nome));   // connessione già aperta: nuovo tentativo con un altro nome
         } else {
             sessione.connetti(problema -> {
                 if (problema != null) {               // server spento o irraggiungibile

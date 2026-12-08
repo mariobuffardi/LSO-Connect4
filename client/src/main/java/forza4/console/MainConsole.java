@@ -43,11 +43,11 @@ public class MainConsole {
     // ---------- Stato del client (condiviso tra i due thread) ----------
     private String nome = null;              // il mio nome, dopo un LOGIN riuscito
     private String nomeInviato = null;       // nome mandato con LOGIN, in attesa di risposta
-    private int miaRichiesta = -1;           // ID della partita a cui ho chiesto di entrare
-    private int daEliminare = -1;            // ID della mia partita che ho chiesto di eliminare
+    private int miaRichiesta = -1;           // ID della partita a cui si è chiesto di entrare (-1 = nessuna)
+    private int daEliminare = -1;            // ID della propria partita per cui si è inviato CANCEL_GAME
     private final List<String> richieste = new ArrayList<>();   // "id nome" di chi vuole entrare nelle mie partite
 
-    private boolean inPartita = false;       // sto giocando (o la partita è appena finita)
+    private boolean inPartita = false;       // in partita (oppure la partita è appena finita)
     private boolean finita = false;          // la partita è finita: si aspetta la rivincita
     private boolean avversarioUscito = false;
     private char mioColore = 'R';
@@ -221,7 +221,7 @@ public class MainConsole {
         }
     }
 
-    /** accetta/rifiuta <nome>: l'ID della partita lo prendo dalla richiesta ricevuta. */
+    /** accetta/rifiuta <nome>: l'ID della partita si prende dalla richiesta ricevuta. */
     private void rispondiRichiesta(String[] parti, boolean accetta) {
         if (parti.length < 2) {
             out.println("Scrivi anche il nome, per esempio: " + (accetta ? "accetta" : "rifiuta") + " bob");
@@ -257,7 +257,7 @@ public class MainConsole {
         }
     }
 
-    /** CREATE o JOIN a partita finita valgono come REMATCH NO (vedi protocollo). */
+    /** CREATE o JOIN a partita finita valgono come REMATCH NO (vedi PROTOCOLLO.md): qui basta uscire dalla partita. */
     private void lasciaPartitaFinita() {
         if (inPartita && finita) {
             inPartita = false;
@@ -326,7 +326,7 @@ public class MainConsole {
                     : "Nome non valido. Riprova: ");
             return;
         }
-        daEliminare = -1;   // se avevo chiesto "elimina", non è andato a buon fine
+        daEliminare = -1;   // un eventuale "elimina" in corso non è andato a buon fine
         String testo = switch (m.arg(0)) {
             case "UNKNOWN_COMMAND"    -> "Comando sconosciuto.";
             case "BAD_ARGS"           -> "Comando scritto male.";
@@ -410,7 +410,7 @@ public class MainConsole {
         filaVincente = null;
         mioColore = colore;
         avversario = nomeAvversario;
-        richieste.clear();   // le mie altre partite in attesa il server le ha cancellate
+        richieste.clear();   // il server ha già cancellato le altre partite in attesa del giocatore
         miaRichiesta = -1;
 
         out.println();

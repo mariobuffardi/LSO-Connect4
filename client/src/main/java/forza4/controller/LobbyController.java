@@ -12,7 +12,7 @@ import java.util.List;
 import javafx.scene.Parent;
 
 /**
- * Logica della lobby: invia CREATE, LIST, JOIN, CANCEL_GAME, ACCEPT e REJECT, e aggiorna
+ * Logica della lobby: invia CREATE, LIST, JOIN, CANCEL_JOIN, CANCEL_GAME, ACCEPT e REJECT, e aggiorna
  * il modello con i messaggi del server.
  *   GAMES ...                -> elenco completo
  *   NEW_GAME id nome         -> una partita in più
@@ -24,6 +24,7 @@ import javafx.scene.Parent;
  *   JOIN_CANCELLED id nome   -> una richiesta è stata ritirata (anche la mia, se nome sono io)
  *   ACCEPTED id / REJECTED id -> esito della mia richiesta
  *   START id colore avversario -> la partita inizia: si passa alla schermata di gioco
+ *   ERR codice               -> errore mostrato nella barra in basso
  * La grafica è tutta in LobbyView, i dati in ModelloLobby.
  */
 public class LobbyController {
@@ -36,7 +37,7 @@ public class LobbyController {
     public LobbyController(Navigatore navigatore, Sessione sessione) {
         this.navigatore = navigatore;
         this.sessione = sessione;
-        // La view mostra i dati del modello e ci avvisa dei clic tramite LobbyView.Azioni
+        // La view mostra i dati del modello e avvisa il controller dei clic tramite LobbyView.Azioni
         this.view = new LobbyView(sessione.getNomeGiocatore(), modello, new LobbyView.Azioni() {
             @Override public void creaPartita()                { sessione.invia(Protocollo.create()); }
             @Override public void aggiorna()                   { sessione.invia(Protocollo.list()); }
@@ -102,7 +103,7 @@ public class LobbyController {
                         view.mostraInfo("La partita #" + tolta.id() + " è stata eliminata");
                     }
                     modello.rimuovi(m.argInt(0));
-                    modello.togliMiaRichiesta(m.argInt(0));   // la partita che avevo chiesto non c'è più
+                    modello.togliMiaRichiesta(m.argInt(0));   // se la mia richiesta era per questa partita, non esiste più
                 }
                 case "JOIN_SENT" -> {
                     int id = m.argInt(0);
@@ -146,7 +147,7 @@ public class LobbyController {
                 default -> { }   // "OK" e gli altri messaggi: niente da fare
             }
         } catch (NumberFormatException e) {
-            // Messaggio malformato (ID non numerico): lo ignoro
+            // Messaggio malformato (ID non numerico): viene ignorato
         }
     }
 

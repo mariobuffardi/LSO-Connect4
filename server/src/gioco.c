@@ -12,7 +12,7 @@ void gioco_svuota(Griglia g) {
 int gioco_cadi(Griglia g, int colonna, char pedina) {
     if (colonna < 0 || colonna >= COLONNE) return COLONNA_NON_VALIDA;
 
-    /* Parto dal basso (riga RIGHE-1) e salgo: la prima casella vuota è dove cade */
+    /* Si parte dal basso (riga RIGHE-1) e si sale: la prima casella vuota è dove cade */
     for (int r = RIGHE - 1; r >= 0; r--) {
         if (g[r][colonna] == VUOTA) {
             g[r][colonna] = pedina;
@@ -60,7 +60,7 @@ bool gioco_vittoria(const Griglia g, int riga, int colonna) {
 
 bool gioco_fila_vincente(const Griglia g, int riga, int colonna, int fila[4][2]) {
     if (g[riga][colonna] == VUOTA) return false;
-    const int direzioni[4][2] = { {0, 1}, {1, 0}, {1, 1}, {1, -1} };
+    const int direzioni[4][2] = { {0, 1}, {1, 0}, {1, 1}, {1, -1} };   // come in gioco_vittoria
 
     for (int d = 0; d < 4; d++) {
         int pr = direzioni[d][0], pc = direzioni[d][1];
@@ -70,8 +70,8 @@ bool gioco_fila_vincente(const Griglia g, int riga, int colonna, int fila[4][2])
         if (lunghezza < 4) continue;
 
         /* La fila va dalla casella "indietro" a quella "avanti". La pedina appena
-           messa è in posizione "indietro" (contando da 0). Scelgo 4 caselle
-           consecutive che la contengono: parto al massimo 3 posti prima di lei,
+           messa è in posizione "indietro" (contando da 0). Si scelgono 4 caselle
+           consecutive che la contengono: si parte al massimo 3 posti prima di lei,
            senza uscire dalla fila. */
         int inizio = indietro - 3;
         if (inizio < 0) inizio = 0;

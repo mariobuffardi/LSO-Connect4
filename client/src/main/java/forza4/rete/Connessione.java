@@ -59,7 +59,7 @@ public class Connessione {
         try {
             socket.close();
         } catch (IOException ignorata) {
-            // stiamo chiudendo comunque
+            // la connessione si sta chiudendo comunque
         }
     }
 }

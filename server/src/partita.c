@@ -48,7 +48,7 @@ void partita_inizia(Partita *p, int avversario) {
     snprintf(msg, sizeof(msg), "ACCEPTED %d\n", p->id);
     invia_a_giocatore(avversario, msg);
 
-    /* 1. Tolgo l'avversario dalla lista: ora è un giocatore, non un richiedente */
+    /* 1. L'avversario esce dalla lista: ora è un giocatore, non un richiedente */
     togli_richiesta(p, avversario);
 
     /* 2. Tutti gli altri richiedenti vengono respinti */

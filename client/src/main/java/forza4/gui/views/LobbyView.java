@@ -77,7 +77,7 @@ public final class LobbyView {
         corpo.getStyleClass().add("lobby-corpo");
         radice.setCenter(corpo);
 
-        // Quando si cambia schermata la lobby esce dalla scena: fermo le animazioni
+        // Quando si cambia schermata la lobby esce dalla scena: le animazioni si fermano
         radice.sceneProperty().addListener((oss, prima, dopo) -> {
             if (dopo == null) {
                 animazioni.forEach(Animation::stop);
@@ -172,7 +172,7 @@ public final class LobbyView {
         lista.setCellFactory(v -> new CellaPartita(mioNome, modello, azioni));
         VBox.setVgrow(lista, Priority.ALWAYS);
 
-        // "Unisciti" dipende dalla mia richiesta: quando cambia, ridisegno le righe
+        // "Unisciti" dipende dalla mia richiesta: quando cambia, le righe si ridisegnano
         modello.miaRichiestaProperty().addListener((oss, prima, dopo) -> lista.refresh());
 
         Label avviso = new Label("Annulla la richiesta attuale per chiederne un'altra.");
@@ -232,7 +232,7 @@ public final class LobbyView {
         return box;
     }
 
-    /** Una riga dell'elenco: #ID, "creata da ...", stato e, se si può, "Unisciti". */
+    /** Una riga dell'elenco: #ID, "creata da ...", stato e, se serve, "Unisciti" o "Elimina". */
     private static final class CellaPartita extends ListCell<PartitaInfo> {
         private final String mioNome;
         private final ModelloLobby modello;

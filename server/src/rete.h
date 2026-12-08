@@ -1,5 +1,5 @@
 /*
- * rete.h - Funzioni per inviare messaggi ai client.
+ * rete.h - Invio dei messaggi e lettura una riga alla volta dal socket.
  */
 #ifndef RETE_H
 #define RETE_H
@@ -8,7 +8,8 @@
 #include <stddef.h>    // size_t
 
 /* Invia una stringa completa sul socket fd.
-   Restituisce 0 se tutto è stato inviato, -1 se la connessione è caduta. */
+   Restituisce 0 se tutto è stato inviato, -1 se l'invio non è riuscito
+   (connessione caduta oppure timeout di invio, vedi main.c). */
 int invia_tutto(int fd, const char *msg);
 
 /* ---------------- Lettura una riga alla volta ----------------

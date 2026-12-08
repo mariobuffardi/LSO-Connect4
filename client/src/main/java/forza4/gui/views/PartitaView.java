@@ -74,14 +74,14 @@ public final class PartitaView {
     private final char mioColore;
 
     // ---- Tavola ----
-    private final Pane strato = new Pane();                       // dove stanno le pedine
+    private final Pane strato = new Pane();    // dove stanno le pedine (dietro la faccia blu)
     private final Pane sopra = new Pane();     // sopra la faccia blu: la fila vincente evidenziata
     private boolean filaMostrata = false;      // l'animazione della fila è già partita
     private boolean filaInCorso = false;       // l'animazione della fila sta andando
     private final Circle[][] pedine = new Circle[Protocollo.RIGHE][Protocollo.COLONNE];
-    private final char[][] mostrate = new char[Protocollo.RIGHE][Protocollo.COLONNE];
+    private final char[][] mostrate = new char[Protocollo.RIGHE][Protocollo.COLONNE];   // pedine ora sulla tavola
     private final Circle fantasma = new Circle(RAGGIO);
-    private boolean possoMuovere = false;
+    private boolean possoMuovere = false;     // copia di ModelloPartita.possoMuovere()
     private int cadute = 0;               // quante pedine stanno ancora cadendo
     private ModelloPartita ultimo;        // l'ultimo modello ricevuto (per l'esito dopo la caduta)
 
@@ -164,7 +164,7 @@ public final class PartitaView {
     public void aggiorna(ModelloPartita m) {
         ultimo = m;
 
-        // 1. Pedine: confronto con quello che sto mostrando per trovare quella nuova
+        // 1. Pedine: il confronto con quelle già mostrate trova quella nuova
         int nuove = 0, rigaNuova = -1, colonnaNuova = -1;
         for (int r = 0; r < Protocollo.RIGHE; r++) {
             for (int c = 0; c < Protocollo.COLONNE; c++) {
@@ -192,7 +192,7 @@ public final class PartitaView {
         }
         pulsanteAbbandona.setDisable(m.isFinita());
 
-        // 3. Esito: se una pedina sta ancora cadendo, aspetto che atterri
+        // 3. Esito: se una pedina sta ancora cadendo, si aspetta che atterri
         if (cadute == 0) {
             aggiornaFine(m);
         }
@@ -244,7 +244,7 @@ public final class PartitaView {
             filaMostrata = false;
             return;
         }
-        // Prima dell'esito: se qualcuno ha fatto quattro, l'animazione della fila
+        // Prima dell'esito, se qualcuno ha fatto quattro, parte l'animazione della fila
         if (filaInCorso) {
             return;   // l'esito arriva quando l'animazione finisce
         }
@@ -281,7 +281,7 @@ public final class PartitaView {
         iconaFine.getChildren().setAll(icona(icona));
         iconaFine.getStyleClass().setAll("partita-icona", "partita-icona-" + icona);
 
-        // Rivincita: chiesta (aspetto l'altro) o impossibile (l'altro è uscito)
+        // Rivincita: chiesta (si aspetta l'altro) o impossibile (l'altro è uscito)
         boolean uscito = m.isAvversarioUscito();
         boolean chiesta = m.isRivincitaChiesta();
         if (uscito && !m.isVintaATavolino()) {
@@ -313,7 +313,7 @@ public final class PartitaView {
         // 2. Le pedine stanno nello strato (vuoto all'inizio)
         strato.setPickOnBounds(false);
 
-        // 3. La faccia blu: un rettangolo arrotondato a cui tolgo (subtract) i 42 cerchi
+        // 3. La faccia blu: un rettangolo arrotondato a cui si tolgono (subtract) i 42 cerchi
         Rectangle piena = new Rectangle(0, yTavola, LARGHEZZA, ALTEZZA_TAVOLA);
         piena.setArcWidth(22);
         piena.setArcHeight(22);
@@ -434,7 +434,7 @@ public final class PartitaView {
      *   1. una alla volta "saltano" verso lo schermo (si ingrandiscono) e tornano normali;
      *   2. una alla volta vengono contornate da un anello bianco e oro.
      * Le pedine vere stanno dietro la faccia blu: per farle uscire dai buchi
-     * ne metto una copia nello strato "sopra", davanti alla faccia.
+     * se ne mette una copia nello strato "sopra", davanti alla faccia.
      * Alla fine (e dopo una breve pausa) chiama allaFine: lì compare l'esito.
      */
     private void animaFila(int[][] fila, Runnable allaFine) {

@@ -9,7 +9,7 @@ import forza4.rete.Protocollo;
 import javafx.scene.Parent;
 
 /**
- * Logica della schermata di gioco. Invia MOVE e REMATCH, e aggiorna il modello
+ * Logica della schermata di gioco. Invia MOVE, REMATCH e LEAVE, e aggiorna il modello
  * con i messaggi del server:
  *   BOARD <42 caratteri>     -> nuova griglia
  *   TURN YOU / TURN OPP      -> di chi è il turno
@@ -18,6 +18,7 @@ import javafx.scene.Parent;
  *   OPPONENT_LEFT            -> l'avversario ha lasciato (o non vuole la rivincita)
  *   START id colore avversario -> inizia la rivincita
  * Le regole (mossa valida, vittoria) le controlla il server: il client mostra soltanto.
+ * L'unico controllo locale è sulla colonna piena, per non inviare una mossa inutile.
  */
 public class PartitaController {
 
@@ -46,13 +47,13 @@ public class PartitaController {
     /** Clic su una colonna della griglia. */
     private void mossa(int colonna) {
         if (!modello.possoMuovere()) {
-            return;                                     // non è il mio turno: ignoro il clic
+            return;                                     // non è il turno del giocatore: il clic viene ignorato
         }
         if (!modello.colonnaLibera(colonna)) {
             view.mostraErrore("La colonna è piena, scegline un'altra");
             return;
         }
-        modello.setMioTurno(false);                     // blocco altri clic finché il server non risponde
+        modello.setMioTurno(false);                     // niente altri clic finché il server non risponde
         view.mostraInfo("");
         view.aggiorna(modello);
         sessione.invia(Protocollo.move(colonna));
@@ -69,7 +70,7 @@ public class PartitaController {
     /** Pulsante "Torna alla lobby" (solo a partita finita). */
     private void torna() {
         if (!modello.isAvversarioUscito()) {
-            // La partita aspetta ancora la risposta alla rivincita: dico di no
+            // La partita aspetta ancora la risposta alla rivincita: si risponde di no
             sessione.invia(Protocollo.rematch(false));
         }
         // Se l'avversario è già uscito, il server ha già chiuso la partita: non serve inviare nulla
@@ -129,7 +130,7 @@ public class PartitaController {
             case "ERR" -> {
                 view.mostraErrore(testoErrore(m));
                 if (m.arg(0).equals("COLUMN_FULL") || m.arg(0).equals("BAD_COLUMN")) {
-                    modello.setMioTurno(true);   // la mossa non è valida: tocca ancora a me
+                    modello.setMioTurno(true);   // mossa non valida: il turno resta al giocatore
                 }
             }
             default -> { return; }   // OK, NEW_GAME, GAME_BUSY, ...: non riguardano questa schermata

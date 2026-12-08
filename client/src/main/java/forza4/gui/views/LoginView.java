@@ -106,7 +106,7 @@ public final class LoginView {
         scheda.setMaxHeight(VBox.USE_PREF_SIZE);
 
         // --- Sfondo chiaro con due cerchi decorativi negli angoli ---
-        // setManaged(false): lo StackPane non li sposta, la loro posizione la decidiamo noi
+        // setManaged(false): lo StackPane non li sposta, la loro posizione è decisa qui
         // (per un cerchio, layoutX/layoutY sono le coordinate del centro)
         Circle cerchioGiallo = new Circle(95);
         cerchioGiallo.getStyleClass().add("login-cerchio-giallo");

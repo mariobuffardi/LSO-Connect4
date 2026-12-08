@@ -10,9 +10,11 @@ import javafx.stage.Stage;
  *
  * Organizzazione del client (MVC):
  *   rete/        connessione e protocollo (Connessione, Messaggio, Protocollo)
- *   model/       i dati da mostrare (PartitaInfo, ModelloLobby)
+ *   model/       i dati da mostrare (ModelloLobby, ModelloPartita, PartitaInfo, Richiesta)
  *   controller/  la logica delle schermate e la Sessione
+ *   gui/         avvio (App) e cambio di schermata (Navigatore)
  *   gui/views/   solo grafica
+ *   console/     il client testuale, che usa solo il package rete
  * Lo stile è in resources/forza4/stile.css.
  * Avvio: mvn javafx:run (dalla cartella client)
  */
@@ -31,7 +33,7 @@ public class App extends Application {
         sessione.setAllaPerditaConnessione(() -> navigatore.mostraLogin("Connessione con il server persa"));
         navigatore.mostraLogin();
 
-        // Quando si chiude la finestra avvisiamo il server (QUIT) e chiudiamo il socket
+        // Alla chiusura della finestra si avvisa il server (QUIT) e si chiude il socket
         stage.setOnCloseRequest(e -> sessione.chiudi());
         stage.show();
     }

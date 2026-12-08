@@ -18,7 +18,8 @@
 #define LUNG_NOME     16   // lunghezza massima del nome (vedi PROTOCOLLO.md)
 #define NESSUNO      (-1)  // indice "vuoto" negli array
 
-/* Stati di una partita, come in PROTOCOLLO.md */
+/* Stati di una partita, come in PROTOCOLLO.md.
+   CREATA dura solo dentro cmd_create: la partita passa subito a IN_ATTESA. */
 typedef enum { CREATA, IN_ATTESA, IN_CORSO, TERMINATA } StatoPartita;
 
 /* Un client collegato. Il posto è libero quando occupato == false. */
@@ -37,7 +38,7 @@ typedef struct {
 typedef struct {
     bool occupata;               // true se questo posto dell'array è in uso
     int  id;                     // identificativo univoco (1, 2, 3, ...)
-    StatoPartita stato;
+    StatoPartita stato;          // stato attuale (vedi sopra)
     int  creatore;               // indice in giocatori[] del creatore
     int  avversario;             // indice in giocatori[] dell'avversario (NESSUNO se manca)
     int  turno;                  // indice in giocatori[] di chi deve muovere (NESSUNO se non si gioca)
@@ -57,11 +58,13 @@ extern int       prossimo_id_partita;
 extern pthread_mutex_t mutex_stato;
 
 /* Registra un nuovo client in un posto libero.
-   Restituisce l'indice in giocatori[], oppure NESSUNO se il server è pieno. */
+   Restituisce l'indice in giocatori[], oppure NESSUNO se il server è pieno.
+   Prende e rilascia il mutex da sola. */
 int  aggiungi_giocatore(int fd);
 
 /* Libera il posto di un client che si è disconnesso e sistema le partite
-   che lo riguardano (vedi PROTOCOLLO.md, "Disconnessione"). */
+   che lo riguardano (vedi PROTOCOLLO.md, "Disconnessione").
+   Prende e rilascia il mutex da sola. */
 void rimuovi_giocatore(int indice);
 
 /* ------------------------------------------------------------------
@@ -85,14 +88,17 @@ int trova_giocatore(const char *nome);
    e azzera la sua richiesta_id. Restituisce true se c'era. */
 bool togli_richiesta(Partita *p, int indice);
 
-/* Invio dei messaggi (il messaggio deve finire con '\n') */
+/* Invio dei messaggi (il messaggio deve finire con '\n').
+   Se l'invio a un client fallisce, la sua connessione viene chiusa con shutdown
+   e il suo thread fa la pulizia (vedi stato.c). */
 void invia_a_giocatore(int indice, const char *msg);          // a un solo giocatore
 void invia_ai_giocatori(const Partita *p, const char *msg);   // ai due giocatori di una partita
 void invia_a_tutti(const char *msg, int escluso1, int escluso2); // a tutti i loggati, tranne gli esclusi (NESSUNO = nessuno)
 
-/* Cancella una partita IN_ATTESA: i richiedenti ricevono REJECTED <id>,
-   gli altri client loggati GAME_REMOVED <id>. "escluso" non riceve nulla
-   (per esempio il creatore che si sta disconnettendo). */
+/* Cancella una partita IN_ATTESA: i richiedenti ricevono REJECTED <id>, poi tutti
+   i client loggati (creatore e richiedenti compresi) ricevono GAME_REMOVED <id>.
+   "escluso" non riceve nulla (per esempio il creatore che si sta disconnettendo);
+   NESSUNO = nessuno escluso. */
 void cancella_partita_in_attesa(Partita *p, int escluso);
 
 #endif

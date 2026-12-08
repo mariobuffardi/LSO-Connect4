@@ -1,14 +1,14 @@
 /*
- * stato.c - Definizione dei dati condivisi e delle funzioni che li modificano.
+ * stato.c - Dati condivisi tra i thread, mutex, ingresso e uscita dei giocatori
+ *           e funzioni di invio dei messaggi.
  */
-#include <stdio.h>    // snprintf
-#include <string.h>   // memmove, strcmp
-
-#include "stato.h"
+#include <stdio.h>       // snprintf
+#include <string.h>      // memmove, strcmp
 #include <sys/socket.h>  // shutdown
 
-#include "rete.h"     // invia_tutto
-#include "partita.h"  // partita_abbandona
+#include "stato.h"
+#include "rete.h"        // invia_tutto
+#include "partita.h"     // partita_abbandona
 
 /* Stato condiviso tra tutti i thread.
    Gli array globali partono azzerati: tutti i posti sono liberi (false). */
@@ -17,7 +17,7 @@ Partita   partite[MAX_PARTITE];
 int       prossimo_id_partita = 1;   // gli ID non vengono mai riutilizzati
 
 /* Un solo mutex protegge giocatori[], partite[] e prossimo_id_partita.
-   Regola: si prende prima di leggere o scrivere questi dati, si rilascia subito dopo,
+   Regola: si prende prima di leggere o scrivere questi dati, si rilascia a operazione finita,
    e non lo si tiene mai mentre si aspetta la rete (recv).
    Anche gli INVII ai client avvengono con il mutex preso: così due thread non
    scrivono mai nello stesso momento sullo stesso socket (i messaggi non si
@@ -49,7 +49,7 @@ int aggiungi_giocatore(int fd) {
 bool togli_richiesta(Partita *p, int indice) {
     for (int r = 0; r < p->n_richieste; r++) {
         if (p->richieste[r] == indice) {
-            /* sposto indietro di un posto le richieste successive */
+            /* le richieste successive scalano indietro di un posto */
             memmove(&p->richieste[r], &p->richieste[r + 1],
                     (size_t)(p->n_richieste - r - 1) * sizeof(int));
             p->n_richieste--;
@@ -60,7 +60,8 @@ bool togli_richiesta(Partita *p, int indice) {
     return false;
 }
 
-/* Libera il posto di un client che si è disconnesso. */
+/* Libera il posto di un client che si è disconnesso e sistema le partite
+   e le richieste che lo riguardano. */
 void rimuovi_giocatore(int indice) {
     char msg[64];
     pthread_mutex_lock(&mutex_stato);
@@ -158,7 +159,7 @@ void cancella_partita_in_attesa(Partita *p, int escluso) {
             invia_a_giocatore(p->richieste[r], msg);
     }
 
-    /* 2. Tutti gli altri client loggati ricevono GAME_REMOVED */
+    /* 2. Tutti i client loggati (tranne "escluso") ricevono GAME_REMOVED */
     snprintf(msg, sizeof(msg), "GAME_REMOVED %d\n", p->id);
     invia_a_tutti(msg, escluso, NESSUNO);
 
